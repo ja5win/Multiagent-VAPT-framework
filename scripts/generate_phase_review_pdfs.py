@@ -271,7 +271,7 @@ def build_handout() -> Path:
     for cmd in [
         "python scripts/rag_query.py \"What are the compliance requirements for payment systems?\"",
         "python scripts/run_recon.py",
-        "python scripts/run_eval_agent.py --ground-truth results/ground_truth_testbed.json --llm",
+        "python scripts/run_eval_agent.py --ground-truth results/ground_truth_midfields.json --llm",
         "python scripts/run_context_agent.py && python scripts/eval_context.py",
         "pytest tests/ -v   # 190 tests, offline",
     ]:
@@ -329,7 +329,7 @@ SECTIONS: list[tuple[str, str, str, list[tuple[str, str, str, str]], str]] = [
      "Q1–Q8. Blind-arm failures are reported as the ablation baseline, not graded "
      "defects; one failed <i>critical</i> check would force FAIL regardless of score.",
      DEMO_ENV + ('\npython scripts/run_eval_agent.py --ground-truth '
-                 'results/ground_truth_testbed.json --llm'),
+                 'results/ground_truth_midfields.json --llm'),
      [("live run — Evaluation Agent audit (LLM narrative judge)", "demo3_audit.txt", False,
        "Q-scores per arm; the aware arm is graded, the blind arm is the control (Q8=0 by construction).")],
      "<b>Key line:</b> “VERDICT: PASS | grade A | quality score 98.1/100” with the "
@@ -351,7 +351,7 @@ SECTIONS: list[tuple[str, str, str, list[tuple[str, str, str, str]], str]] = [
      "Everything above is reproduced by the evaluation harness (A–E/R metric families "
      "from metrics.md) and a fully offline test suite — no LLM, no network, "
      "deterministic, ~35 seconds.",
-     "python scripts/eval_recon.py --ground-truth results/ground_truth_testbed.json --numbered"
+     "python scripts/eval_recon.py --ground-truth results/ground_truth_midfields.json --numbered"
      "\npytest tests/ -q",
      [("live run — A–E/R metric report", "metrics_table.txt", False,
        "Plan-only mode: profile-dependent probing metrics honestly show n/a."),

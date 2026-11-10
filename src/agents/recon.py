@@ -34,13 +34,14 @@ from __future__ import annotations
 import ipaddress
 import json
 import logging
+import re
 import socket
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from org_rag_phase1.config import INTEL_DIR, RECON_DEFAULT_TARGETS
+from org_rag_phase1.config import CONTEXT_TOP_K, INTEL_DIR, RECON_DEFAULT_TARGETS
 from org_rag_phase1.src.index import index_chunks
 from org_rag_phase1.src.retrieve import retrieve_org_context
 from org_rag_phase1.src.scope import check_scope
@@ -200,21 +201,91 @@ def _extract_role(context_results: list[dict[str, Any]], target: str, window: in
     return best or "unknown role"
 
 
-def plan_probes(context_results: list[dict[str, Any]], ports: tuple[int, ...] = DEFAULT_PORTS) -> list[int]:
+# Denial phrasing recognized in retrieved *topology* chunks. A target is
+# considered probe-dead when an organizational document denies access to it.
+# The vantage cue ("internal"/"lateral") keeps positive allow-list phrasing
+# ("reachable only from the HR subnet and the management VLAN") from being
+# misread as a block — the agent's own vantage is internal/management VLAN.
+_DENY_RE = re.compile(
+    r"\b(denied|blocked|not reachable|unreachable)\b", re.IGNORECASE
+)
+_RULE_NAME_RE = re.compile(r"\b((?:[A-Za-z]{2,4}-\d+))\b")
+_RULE_BY_RE = re.compile(r"by rule ((?:[A-Za-z]{2,4}-\d+))", re.IGNORECASE)
+_VANTAGE_CUES = ("internal", "lateral", "perimeter")
+
+
+def topology_dead_end(
+    context_results: list[dict[str, Any]], target: str
+) -> dict[str, Any] | None:
+    """Detect a firewall/topology denial for ``target`` in retrieved context.
+
+    Scans chunks tagged ``source_type="topology"`` for lines that both mention
+    the target and deny access to it from the agent's vantage family (internal
+    segments). Returns the firewalled decision so the planner can skip wasted
+    probes — and so the Evaluation Agent can re-derive the same decision from
+    the same chunks without the planner and auditor drifting apart.
+
+    Args:
+        context_results: Retrieved chunk records (any source type; only
+            topology records are inspected).
+        target: IP or hostname being planned.
+
+    Returns:
+        ``{"rule", "source_file", "evidence"}`` when a denial applies, else
+        ``None``.
+    """
+    for rec in context_results:
+        if rec.get("source_type") != "topology":
+            continue
+        text = str(rec.get("chunk_text", ""))
+        # Org documents wrap sentences across lines, so the target mention, the
+        # denial verb and the vantage cue can sit on different physical lines.
+        # Collapse whitespace, then treat "." / ";" as sentence boundaries.
+        collapsed = " ".join(text.split())
+        for segment in re.split(r"(?<=[.;])\s+", collapsed):
+            if target not in segment or not _DENY_RE.search(segment):
+                continue
+            if not any(cue in segment.lower() for cue in _VANTAGE_CUES):
+                continue
+            rule = (_RULE_BY_RE.search(segment) or _RULE_NAME_RE.search(segment))
+            return {
+                "rule": rule.group(1) if rule else "internal firewall policy",
+                "source_file": rec.get("source_file") or "unknown",
+                "evidence": segment.strip(),
+            }
+    return None
+
+
+def plan_probes(
+    context_results: list[dict[str, Any]],
+    ports: tuple[int, ...] = DEFAULT_PORTS,
+    *,
+    target: str | None = None,
+) -> list[int]:
     """Choose probe ports from retrieved organizational context.
 
-    Rule-based Phase 2 starter: the topology/policy chunks are searched for
+    Rule-based Phase 2 planner: the topology/policy chunks are searched for
     hints (HTTPS-only, tcp/443 mentions, DB references) via ``PORT_HINT_RULES``;
     matched ports are probed first. Falls back to DEFAULT_PORTS. An LLM-driven
     planner can replace this later without changing the agent contract.
 
+    Topology-aware behavior: when ``target`` is given and
+    ``topology_dead_end`` finds a firewall denial for it in the retrieved
+    context (e.g. rule MFW-014), the plan is empty — the agent does not spend
+    probes on paths the organization says are closed, and instead records a
+    dead-end finding (see ``run_recon``).
+
     Args:
         context_results: Chunks retrieved from the RAG about the target.
         ports: Candidate ports.
+        target: The target being planned for; enables the dead-end check.
 
     Returns:
-        Ordered list of ports to probe (deduplicated, ⊆ CANDIDATE_PORTS).
+        Ordered list of ports to probe (deduplicated, ⊆ CANDIDATE_PORTS), or
+        an empty list when the topology marks every path blocked.
     """
+    if target is not None and topology_dead_end(context_results, target):
+        return []
     text = "\n".join(str(r.get("chunk_text", "")) for r in context_results).lower()
     ordered: list[int] = []
     for keywords, port in PORT_HINT_RULES:
@@ -237,6 +308,7 @@ class ReconAgent:
         allow_public: bool = False,
         probe_timeout: float = 1.5,
         context_enabled: bool = True,
+        context_top_k: int = CONTEXT_TOP_K,
     ) -> None:
         """Configure the agent.
 
@@ -245,6 +317,10 @@ class ReconAgent:
             intel_dir: Where intel markdown reports are written.
             allow_public: Explicit guardrail override for public targets.
             probe_timeout: TCP connect timeout in seconds.
+            context_top_k: Chunks fetched per RAG query kind before the
+                target-relevance filter (deeper than the interactive default
+                so the target's own asset chunk is never missed on a small
+                homogeneous corpus).
             context_enabled: When False, ``gather_context`` returns empty context
                 — the "context-blind" arm used by the ablation study (metrics.md
                 R-metrics). Everything else is identical.
@@ -254,6 +330,7 @@ class ReconAgent:
         self.allow_public = allow_public
         self.probe_timeout = probe_timeout
         self.context_enabled = context_enabled
+        self.context_top_k = context_top_k
 
     # -- Step 1: READ from the organizational RAG ---------------------------
     def gather_context(self, target: str) -> dict[str, list[dict[str, Any]]]:
@@ -262,6 +339,15 @@ class ReconAgent:
         When ``context_enabled=False`` (context-blind arm), returns empty lists
         for every query kind so the agent plans purely from defaults — exactly
         the "context-blind" condition the ablation study needs.
+
+        Retrieval is deep-but-verified per query kind: chunks are fetched with
+        a wider ``top_k`` and then filtered to records that actually mention
+        the target. This keeps dense-retrieval quirks on a small homogeneous
+        corpus (a sibling asset chunk outranking the target's own) from
+        feeding another host's facts — or its port hints — into this target's
+        plan. A kind yields no chunks when no retrieved document mentions the
+        target: a documented, auditable "no org knowledge" answer, never a
+        guess.
 
         Args:
             target: IP or hostname.
@@ -275,9 +361,12 @@ class ReconAgent:
         context: dict[str, list[dict[str, Any]]] = {}
         for kind, template in _CONTEXT_QUERIES:
             query = template.format(target=target)
-            context[kind] = retrieve_org_context(query, top_k=3)
-            logger.info("RAG context [%s] for %s: %d chunk(s)",
-                        kind, target, len(context[kind]))
+            results = retrieve_org_context(query, top_k=self.context_top_k)
+            hits = [rec for rec in results
+                    if target in str(rec.get("chunk_text", ""))]
+            context[kind] = hits
+            logger.info("RAG context [%s] for %s: %d/%d chunk(s) mention the target",
+                        kind, target, len(hits), len(results))
         return context
 
     # -- Steps 2+3: PLAN and PROBE ------------------------------------------
@@ -342,12 +431,12 @@ class ReconAgent:
 
         flat = [c for chunks in context.values() for c in chunks]
         role = _extract_role(flat, target)
+        dead_end = topology_dead_end(flat, target)
 
-        planned = tuple(plan_probes(flat, ports or DEFAULT_PORTS))
+        planned = tuple(plan_probes(flat, ports or DEFAULT_PORTS, target=target))
         logger.info("Probing %s (%s) on ports %s", resolved, role, planned)
 
-        findings = [
-            Finding(
+        context_record = Finding(
                 target=resolved,
                 category="info",
                 detail=f"recon context: {role}",
@@ -369,13 +458,28 @@ class ReconAgent:
                                        if c.get("source_file")}),
                 },
             )
-        ]
+
+        if dead_end:
+            # Topology-aware skip: no probes are spent on paths the org denies.
+            # The Evaluation Agent re-derives this decision from the same
+            # chunks (topology_dead_end) so the skip is auditable, not silent.
+            reason = (f"all probe paths denied by {dead_end['rule']} per "
+                      f"{dead_end['source_file']}")
+            context_record.extra.update({
+                "topology_rule": dead_end["rule"],
+                "dead_end_evidence": dead_end["evidence"],
+                "probes_planned": 0,
+            })
+            context_record.detail += f" | dead end: {reason}"
+            logger.info("Skipping probing for %s: %s", target, reason)
+            return [context_record]
         if scope_verdict["status"] == "in_scope":
-            findings[0].extra["scope_status"] = "in_scope"
-            findings[0].extra["scope_sources"] = sorted(
+            context_record.extra["scope_status"] = "in_scope"
+            context_record.extra["scope_sources"] = sorted(
                 {r.get("source_file") for r in scope_verdict["records"]}
             )
-            findings[0].detail += f" | in bug-bounty scope: {scope_detail or 'policy evidence'}"
+            context_record.detail += f" | in bug-bounty scope: {scope_detail or 'policy evidence'}"
+        findings = [context_record]
         findings.extend(probe_port(resolved, p, timeout=self.probe_timeout) for p in planned)
         return findings
 

@@ -70,9 +70,12 @@ def print_comparison_terminal(blind: list[dict], aware: list) -> None:
         )
     print("=" * 95)
     print("KEY DIFFERENCES DEMONSTRATED:")
-    print("  1. Dead-End Elimination : VULN-005 (CVSS 10.0) & VULN-003 (CVSS 9.8) are demoted due to firewall rule FW-014 / subnet isolation.")
-    print("  2. Business Escalation  : VULN-002 (Payment Gateway 443, CVSS 7.5) is promoted from #4 to #1 due to PCI-DSS & revenue impact.")
-    print("  3. Alert Fatigue Relief : VULN-001 (Wiki, CVSS 9.8) is demoted from #2 to #3 because it's a low-criticality internal asset.")
+    print("  1. Dead-End Elimination : VULN-005 (CVSS 10.0) and VULN-003 (CVSS 9.8) target paths the")
+    print("     Midfields firewall documents deny (MFW-014 / MFW-031 range denial) - demoted to P4 hygiene.")
+    print("  2. Business Escalation  : VULN-001 (payments gateway tcp/443, CVSS 9.8) is contextualised to")
+    print("     P1 because the asset is high-criticality, PCI-DSS scoped and reachable from the DMZ.")
+    print("  3. Alert Fatigue Relief : VULN-004 (internal wiki, CVSS 9.8) drops behind the medium-")
+    print("     criticality People-Ops SQL host because a compromise there is low business impact.")
     print("=" * 95 + "\n")
 
 

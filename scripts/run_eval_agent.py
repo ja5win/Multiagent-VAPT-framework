@@ -6,7 +6,7 @@ aware / context-blind), captures the same snapshots `scripts/eval_recon.py`
 measures, then independently audits those artifacts and grades the agent:
 
     python scripts/run_eval_agent.py                       # offline audit, both arms
-    python scripts/run_eval_agent.py --ground-truth results/ground_truth_testbed.json
+    python scripts/run_eval_agent.py --ground-truth results/ground_truth_midfields.json
     python scripts/run_eval_agent.py --probe               # let the probes actually fire
     python scripts/run_eval_agent.py --publish             # include intel/memory-loop checks
     python scripts/run_eval_agent.py --llm                 # LLM narrative judge (R5/Q7)

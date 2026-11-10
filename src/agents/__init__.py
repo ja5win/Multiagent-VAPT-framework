@@ -15,6 +15,7 @@ from org_rag_phase1.src.agents.recon import (
     findings_to_dicts,
     plan_probes,
     probe_port,
+    topology_dead_end,
 )
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "probe_port",
     "render_markdown",
     "report_text_from_snapshots",
+    "topology_dead_end",
 ]

@@ -115,7 +115,7 @@
 <section>
   <div class="head"><span class="num">2</span><h2>Recon Agent — READ → PLAN, context-aware vs context-blind</h2>
     <button class="run" id="btn-recon">▶ Run</button></div>
-  <div class="cmd"><span class="p">$</span> python scripts/eval_recon.py --ground-truth results/ground_truth_testbed.json</div>
+  <div class="cmd"><span class="p">$</span> python scripts/eval_recon.py --ground-truth results/ground_truth_midfields.json</div>
   <div class="pipeline" id="pl-recon"></div>
   <div class="console" id="co-recon"></div>
   <div class="detail" id="de-recon"></div>
@@ -125,7 +125,7 @@
 <section>
   <div class="head"><span class="num">3</span><h2>Evaluation Agent — independent Q1–Q8 audit</h2>
     <button class="run" id="btn-audit">▶ Run</button></div>
-  <div class="cmd"><span class="p">$</span> python scripts/run_eval_agent.py --ground-truth results/ground_truth_testbed.json</div>
+  <div class="cmd"><span class="p">$</span> python scripts/run_eval_agent.py --ground-truth results/ground_truth_midfields.json</div>
   <div class="pipeline" id="pl-audit"></div>
   <div class="console" id="co-audit"></div>
   <div class="detail" id="de-audit"></div>
@@ -330,13 +330,13 @@ $("btn-abstain").addEventListener("click", ()=>{
   $("btn-rag").click();
 });
 bind("btn-recon", {
-  btn:$("btn-recon"), cmd:"python scripts/eval_recon.py --ground-truth results/ground_truth_testbed.json",
+  btn:$("btn-recon"), cmd:"python scripts/eval_recon.py --ground-truth results/ground_truth_midfields.json",
   steps:["READ — RAG context","PLAN — hint rules","ABLATION — blind arm","METRICS — B/R"],
   console:makeConsole($("co-recon")), detail:$("de-recon"),
   fetcher:()=>post("/api/recon"), render:renderRecon
 });
 bind("btn-audit", {
-  btn:$("btn-audit"), cmd:"python scripts/run_eval_agent.py --ground-truth results/ground_truth_testbed.json",
+  btn:$("btn-audit"), cmd:"python scripts/run_eval_agent.py --ground-truth results/ground_truth_midfields.json",
   steps:["collect artifacts","adversarial checks","severity scoring","verdict"],
   console:makeConsole($("co-audit")), detail:$("de-audit"),
   fetcher:()=>get("/api/audit"), render:renderAudit

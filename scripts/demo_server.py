@@ -43,7 +43,7 @@ from org_rag_phase1.src.index import index_stats  # noqa: E402
 from org_rag_phase1.src.retrieve import retrieve_org_context  # noqa: E402
 
 UI_PATH = Path(__file__).resolve().parent / "demo_ui.html"
-GT_PATH = ROOT / "results" / "ground_truth_testbed.json"
+GT_PATH = ROOT / "results" / "ground_truth_midfields.json"
 
 
 # ---------------------------------------------------------------------------
@@ -123,7 +123,7 @@ def run_rag(query: str) -> dict:
 
 def run_recon() -> dict:
     t0 = time.perf_counter()
-    targets = ["10.0.1.5", "10.0.3.20"]
+    targets = ["10.10.20.10", "10.10.90.20", "10.10.10.5"]
     gt_map = {}
     if GT_PATH.is_file():
         from org_rag_phase1.src.eval import load_ground_truth
@@ -180,7 +180,7 @@ def run_recon() -> dict:
 
 def run_audit() -> dict:
     t0 = time.perf_counter()
-    targets = ["10.0.1.5", "10.0.3.20"]
+    targets = ["10.10.20.10", "10.10.90.20", "10.10.10.5"]
     gt_map = {}
     if GT_PATH.is_file():
         from org_rag_phase1.src.eval import load_ground_truth

@@ -62,6 +62,7 @@ from org_rag_phase1.src.agents.recon import (
     DEFAULT_PORTS,
     Finding,
     PORT_HINT_RULES,
+    topology_dead_end,
 )
 
 logger = logging.getLogger(__name__)
@@ -592,14 +593,31 @@ class ReconEvalAgent:
 
         hints = {port for keys, port in _HINT_RULES if any(k in text for k in keys)}
         if hints and arm != ARM_BLIND:
-            missing = sorted(hints - set(planned))
-            checks.append(AuditCheck(
-                "Q2", "plan_hint_consistency", "major", not missing,
-                f"{where} context hints {sorted(hints)} → "
-                + ("all hinted ports appear in the plan." if not missing
-                   else f"hinted port(s) {missing} missing from the plan."),
-                evidence=[f"hints={sorted(hints)}", f"planned={planned}"],
-            ))
+            # The planner skips probes on targets whose retrieved topology
+            # denies access (topology_dead_end). The auditor re-derives the
+            # same decision from the same chunks — shared rule, zero drift.
+            dead = topology_dead_end(context, snapshot.get("target", ""))
+            if dead is not None:
+                excused = sorted(hints - set(planned))
+                checks.append(AuditCheck(
+                    "Q2", "plan_hint_consistency", "major", True,
+                    f"{where} topology denies access ({dead['rule']}, "
+                    f"{dead['source_file']}); planner skipped probing. Hinted "
+                    + (f"port(s) {excused} are intentionally planned-absent — "
+                       "firewalled paths are not wasted probes."
+                       if excused else "ports unaffected."),
+                    evidence=[f"dead_end={dead}", f"hints={sorted(hints)}",
+                              f"planned={planned}"],
+                ))
+            else:
+                missing = sorted(hints - set(planned))
+                checks.append(AuditCheck(
+                    "Q2", "plan_hint_consistency", "major", not missing,
+                    f"{where} context hints {sorted(hints)} → "
+                    + ("all hinted ports appear in the plan." if not missing
+                       else f"hinted port(s) {missing} missing from the plan."),
+                    evidence=[f"hints={sorted(hints)}", f"planned={planned}"],
+                ))
         else:
             checks.append(AuditCheck(
                 "Q2", "plan_hint_consistency", "major", None,

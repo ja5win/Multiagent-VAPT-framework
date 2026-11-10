@@ -1,0 +1,226 @@
+"""FastAPI backend for the human-in-the-loop 5-agent VAPT app.
+
+Endpoints (all JSON unless noted):
+  GET  /                          — dark UI (static/)
+  GET  /api/model                 — local-LLM reachability probe (honest status)
+  POST /api/sessions              — create pipeline session (target/scope/domain)
+  GET  /api/sessions              — list
+  GET  /api/sessions/{sid}        — full stage/run view
+  POST /api/sessions/{sid}/stage/{n}/approve   — human gate (HITL)
+  POST /api/sessions/{sid}/stage/{n}/notes     — operator notes
+  GET  /api/sessions/{sid}/stage/{n}/run       — text/event-stream live run
+  GET  /api/sessions/{sid}/files/{name}        — artifact (md/pdf/json)
+  GET  /api/kb                   — shared RAG index stats
+  POST /api/kb/reseed             — re-ingest + rebuild the org index
+"""
+
+from __future__ import annotations
+
+import json
+import queue
+import threading
+from pathlib import Path
+
+import requests
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from config import LLM_BASE_URL, LLM_MODEL
+from org_rag_phase1.src.index import index_stats, reset_collection
+from org_rag_phase1.src.ingest import ingest_all
+from org_rag_phase1.src.index import index_chunks
+from org_rag_phase1.src.tools.base import ToolContext
+from org_rag_phase1.src.agents.recon import check_target_allowed
+from vapt_app import agents
+from vapt_app.state import PipelineError, PipelineState
+
+app = FastAPI(title="Midfields VAPT pipeline", version="1.0")
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+# one stage at a time per session (ui + api share this lock table)
+_RUNNING: dict[str, bool] = {}
+_LOCK = threading.Lock()
+
+
+class SessionIn(BaseModel):
+    target: str = Field(..., examples=["10.10.20.30:8080"])
+    scope_hosts: list[str] = Field(default_factory=list, examples=[["10.10.20.30"]])
+    domain: str = ""
+    operator: str = "vapt-op"
+
+
+class NotesIn(BaseModel):
+    note: str = ""
+    notes: str = ""
+
+
+def _session(sid: str) -> PipelineState:
+    try:
+        return PipelineState(sid)
+    except FileNotFoundError:
+        raise HTTPException(404, f"no such pipeline session: {sid}")
+
+
+def _check_host(target: str, scope_hosts: list[str]) -> None:
+    """Session targets must pass the same RFC1918/lab scope rule as tools.
+    Accepts bare hosts or host:port (the tools split the port themselves)."""
+    def check(v: str, what: str) -> None:
+        if not v.strip():
+            raise HTTPException(400, f"{what} not entered — type a target "
+                                     f"host[:port], e.g. 10.10.20.30:8080")
+        host = v.split("//")[-1].rsplit(":", 1)[0].split("/")[0].strip()
+        if host.count(".") == 0 and host.count(":") == 0:
+            raise HTTPException(400, f"{what} refused: empty host in {v!r}")
+        try:
+            check_target_allowed(host)
+        except ValueError as exc:
+            raise HTTPException(400, f"{what} '('{host}') refused by scope "
+                                     f"policy: {exc}")
+    check(target, "target")
+    for h in scope_hosts:
+        check(h, f"scope host {h}")
+
+
+@app.get("/api/model")
+def model_status() -> dict:
+    """Probe the local LLM — the UI shows exactly what will drive the runs."""
+    probe = {"base_url": LLM_BASE_URL, "model": LLM_MODEL, "reachable": False,
+             "error": None}
+    try:
+        r = requests.post(f"{LLM_BASE_URL.rstrip('/')}/chat/completions",
+                          json={"model": LLM_MODEL, "messages": [{"role": "user",
+                                "content": "reply ok"}], "max_tokens": 4},
+                          timeout=6)
+        probe["reachable"] = r.status_code == 200
+    except requests.RequestException as exc:
+        probe["error"] = f"{type(exc).__name__}: {exc}"
+    return probe
+
+
+@app.post("/api/sessions")
+def create_session(body: SessionIn) -> dict:
+    _check_host(body.target, body.scope_hosts)
+    state = PipelineState.create(
+        target=body.target,
+        scope_hosts=body.scope_hosts,
+        domain=body.domain,
+        operator=body.operator,
+    )
+    return state.public_view()
+
+
+@app.get("/api/sessions")
+def list_sessions() -> list[dict]:
+    return PipelineState.list_sessions()
+
+
+@app.get("/api/sessions/{sid}")
+def get_session(sid: str) -> dict:
+    return _session(sid).public_view()
+
+
+@app.post("/api/sessions/{sid}/stage/{n}/approve")
+def approve_stage(sid: str, n: int, body: NotesIn) -> dict:
+    state = _session(sid)
+    if _running(sid):
+        raise HTTPException(409, "a stage is currently running in this session")
+    try:
+        state.approve(n, body.notes or body.note)
+    except PipelineError as exc:
+        raise HTTPException(409, str(exc))
+    return state.public_view()
+
+
+@app.post("/api/sessions/{sid}/stage/{n}/notes")
+def add_notes(sid: str, n: int, body: NotesIn) -> dict:
+    state = _session(sid)
+    try:
+        state.add_note(n, body.note or body.notes)
+    except PipelineError as exc:
+        raise HTTPException(404, str(exc))
+    return state.public_view()
+
+
+def _running(sid: str) -> bool:
+    with _LOCK:
+        return _RUNNING.get(sid, False)
+
+
+@app.get("/api/sessions/{sid}/stage/{n}/run")
+def run_stage_stream(sid: str, n: int) -> StreamingResponse:
+    state = _session(sid)
+    if _running(sid):
+        raise HTTPException(409, f"session {sid} already has a stage running")
+    try:
+        state.assert_can_run(n)          # HARD human-in-the-loop gate
+    except PipelineError as exc:
+        raise HTTPException(409, str(exc))
+    with _LOCK:
+        _RUNNING[sid] = True
+
+    q: "queue.Queue[str | None]" = queue.Queue()
+
+    def emit(kind: str, payload: dict) -> None:
+        q.put(f"event: {kind}\ndata: {json.dumps(payload, default=str)}\n\n")
+
+    def work() -> None:
+        try:
+            result = agents.run_stage(state, n, LLM_BASE_URL, LLM_MODEL, emit)
+            emit("stage_done", {"stage": n, "result": result})
+        except Exception as exc:          # noqa: BLE001 — stream boundary
+            emit("log", {"line": f"internal error: {exc}"})
+            emit("stage_done", {"stage": n, "error": str(exc)})
+        finally:
+            q.put(None)
+            with _LOCK:
+                _RUNNING.pop(sid, None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def gen():
+        while True:
+            item = q.get()
+            if item is None:
+                break
+            yield item
+        yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache",
+                                      "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/sessions/{sid}/files/{name}")
+def session_file(sid: str, name: str) -> StreamingResponse:
+    """Serves only whitelisted artifact types from the session directory."""
+    directory = Path("data/pipeline") / sid
+    path = (directory / name).resolve()
+    if not path.is_file() or path.parent != directory.resolve():
+        raise HTTPException(404, "no such artifact")
+    if path.suffix not in (".md", ".pdf", ".json") or ".." in name:
+        raise HTTPException(400, "artifact type not served")
+    media = {".pdf": "application/pdf", ".md": "text/markdown",
+             ".json": "application/json"}[path.suffix]
+    return StreamingResponse(path.open("rb"), media_type=media,
+                             headers={"Content-Disposition":
+                                      f'inline; filename="{path.name}"'})
+
+
+@app.get("/api/kb")
+def kb_status() -> dict:
+    return index_stats()
+
+
+@app.post("/api/kb/reseed")
+def kb_reseed() -> dict:
+    """Re-ingest data/raw/*.md + *.json sidecars and rebuild the index."""
+    reset_collection()
+    chunks = ingest_all()
+    n = index_chunks(chunks, reset=False)
+    return {"chunks_indexed": n, "stats": index_stats()}
+
+
+app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True),
+          name="ui")

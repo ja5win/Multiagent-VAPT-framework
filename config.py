@@ -45,12 +45,18 @@ SCOPE_DIR: Path = PROJECT_ROOT / "data" / "scope"
 SECURITY_TXT_TIMEOUT: float = 10.0  # seconds per HTTP attempt
 SCOPE_USER_AGENT: str = "org-rag-vapt-recon/0.1 (local research; RFC 9116 security.txt)"
 
-# Default recon targets when none are passed on the CLI.
+# Default recon targets: the Midfields lab estate (fictional fintech org).
+# Machines must be live for real probing — start the lab with lab/up.sh.
+# Reference vantage: the midfields-pentest container on the management VLAN.
 RECON_DEFAULT_TARGETS: list[str] = [
-    "10.0.1.5", "10.0.2.10", "10.0.3.20", "10.0.4.30", "10.0.5.40",
-    "10.0.6.50", "10.0.7.60", "10.0.8.70", "10.0.9.80", "10.0.10.90",
-    "10.0.11.100", "10.0.12.110", "10.0.13.120", "10.0.14.130", "10.0.15.140"
+    "10.10.10.5",  # MID-PAY01 — payments gateway (PCI-DSS, MFW-014 dead end)
+    "10.10.20.10", # MID-WIKI01 — internal wiki (tcp/80)
+    "10.10.90.20", # MID-HR01   — People-Ops SQL records server (mgmt-VLAN addr, 1433/3389)
 ]
+
+# Midfields lab root: docker-compose + target service definitions + the
+# pentest workstation image the agents execute from (see lab/README.md).
+LAB_DIR: Path = PROJECT_ROOT / "lab"
 
 # ---------------------------------------------------------------------------
 # Embedding model (CPU-only, fully local — no external API calls)
@@ -99,6 +105,9 @@ METADATA_NULL_SUBSTITUTE: str = "unknown"
 #   - Ollama (default): http://localhost:11434/v1, model qwen3.5:9b-q4_K_M
 #   - LM Studio:        http://localhost:1234/v1
 #   - vLLM / llama.cpp / Cloud APIs (Gemini, OpenAI, etc.)
+#   - Remote LAN endpoint (another machine is the model host), e.g.
+#     LLM_BASE_URL=http://192.168.x.x:11434/v1 LLM_MODEL=<tag>
+#     LLM_API_KEY=<token when the endpoint requires one>
 # All parameters can be overridden via environment variables or CLI arguments.
 LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
 LLM_MODEL: str = os.getenv("LLM_MODEL", "qwen3.5:9b-q4_K_M")
@@ -107,3 +116,7 @@ LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.1"))
 LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "2048"))
 LLM_TIMEOUT_SECONDS: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "180.0"))
 RAG_TOP_K: int = TOP_K_DEFAULT         # chunks retrieved to build the context block
+# Agents retrieve deeper than the interactive default, then filter to chunks
+# that actually mention the recon target. On a small homogeneous corpus this
+# guards against a sibling asset chunk outranking the target's own.
+CONTEXT_TOP_K: int = 6

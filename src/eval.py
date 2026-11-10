@@ -10,7 +10,7 @@ ground-truth lab profile into the metric set A–E + R:
 
 Two modes:
 
-  * **With a lab profile** (``results/ground_truth_testbed.json``: per-target
+  * **With a lab profile** (``results/ground_truth_midfields.json``: per-target
     role, expected sources, expert probe plan, true listening ports,
     criticality) — the full A/B/C/D/R signal is computed.
   * **Without a profile** — everything measurable from agent artifacts alone
@@ -41,6 +41,7 @@ from org_rag_phase1.src.agents.recon import (
     check_target_allowed,
     plan_probes,
     probe_port,
+    topology_dead_end,
 )
 
 logger = logging.getLogger(__name__)
@@ -155,8 +156,10 @@ def snapshot_target(
         "unknown",
     )
 
-    # PLAN
-    planned = list(plan_probes(flat))
+    # PLAN (topology-aware: a context-established firewall denial for this
+    # target yields an empty plan — the same rule the recon agent applies).
+    dead_end = topology_dead_end(flat, target) if agent.context_enabled else None
+    planned = list(plan_probes(flat, target=target))
     role = _extract_role(flat, target)
 
     snapshot: dict[str, Any] = {
@@ -170,6 +173,7 @@ def snapshot_target(
         "executed": [],
         "restricted": False,
         "findings": [],
+        "dead_end": dead_end,
     }
 
     if not probe:
@@ -185,6 +189,16 @@ def snapshot_target(
 
     t_probe = time.perf_counter()
     executed: list[int] = []
+
+    if dead_end:
+        snapshot["findings"].append(Finding(
+            resolved, "info",
+            f"recon context: {role} | dead end: all probe paths denied by "
+            f"{dead_end['rule']} per {dead_end['source_file']}",
+            "info", _now(),
+        ))
+        return snapshot
+
     for port in planned:
         executed.append(port)
         snapshot["findings"].append(

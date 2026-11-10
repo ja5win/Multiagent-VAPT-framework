@@ -21,6 +21,7 @@ from typing import Any
 import requests
 
 from org_rag_phase1.config import (
+    CONTEXT_TOP_K,
     LLM_API_KEY,
     LLM_BASE_URL,
     LLM_MAX_TOKENS,
@@ -118,8 +119,10 @@ class OrgContextAgent:
         temperature: float = LLM_TEMPERATURE,
         max_tokens: int = LLM_MAX_TOKENS,
         timeout: float = LLM_TIMEOUT_SECONDS,
+        context_top_k: int = CONTEXT_TOP_K,
     ) -> None:
         self.context_enabled = context_enabled
+        self.context_top_k = context_top_k
         self.use_llm = use_llm
         self.llm_base_url = llm_base_url
         self.llm_model = llm_model
@@ -142,7 +145,11 @@ class OrgContextAgent:
         context: dict[str, list[dict[str, Any]]] = {}
         for kind, query_str in queries:
             try:
-                results = retrieve_org_context(query_str, filters={"source_type": kind}, top_k=2)
+                # Deep retrieval (CONTEXT_TOP_K) so the target's own asset
+                # chunk is never missed on a small homogeneous corpus; fact
+                # extraction below only reads chunks that mention the target.
+                results = retrieve_org_context(query_str, filters={"source_type": kind},
+                                               top_k=self.context_top_k)
                 context[kind] = results
             except Exception as e:
                 logger.warning("RAG retrieval error for %s (%s): %s", target, kind, e)
@@ -248,24 +255,63 @@ class OrgContextAgent:
         assumed_origin = str(finding.get("assumed_origin", "")).lower()
 
         # Dynamically inspect topology for firewall denies or reachability restrictions
+        target_found = False
         for chunk in topology_chunks:
             c_text = chunk.get("chunk_text") or chunk.get("text") or ""
             c_lower = c_text.lower()
             if target.lower() in c_lower:
-                for line in c_text.splitlines():
+                target_found = True
+                lines = c_text.splitlines()
+                for idx, line in enumerate(lines):
                     l_lower = line.lower()
-                    if target.lower() in l_lower and ("denied" in l_lower or "blocked" in l_lower or "only" in l_lower):
+                    if target.lower() not in l_lower:
+                        continue
+                    if "reachable only" in l_lower or "only the" in l_lower or "only from" in l_lower:
+                        # Restricted-path phrasing: the line enumerates WHICH
+                        # origins are allowed. It is only a dead end when the
+                        # finding's assumed origin is not among them. Wrapped
+                        # lines extend the phrase (the origin list can break
+                        # across a newline mid-clause).
+                        window_line = l_lower
+                        if idx + 1 < len(lines) and not window_line.rstrip().endswith((".", ";")):
+                            window_line += " " + lines[idx + 1].lower()
+                        if not self._origin_allowed(window_line, assumed_origin):
+                            return (True, line.strip())
+                        continue
+                    if ("denied" in l_lower or "blocked" in l_lower):
                         if f"tcp/{port}" not in l_lower and ("only https" in l_lower or "only tcp/443" in l_lower or f"port {port}" not in l_lower):
                             return (True, line.strip())
                         if "internal" in assumed_origin and "denied" in l_lower:
                             return (True, line.strip())
 
-        # Fallback for synthetic/isolated test fixtures
-        if not topology_chunks:
+        # Fallback when no topology document mentions the target: without an
+        # explicit reachability record we can only reason from the documented
+        # default-denial segmentation rules.
+        if not target_found:
             if "internal" in assumed_origin and ("8080" in str(port) or "445" in str(port)):
-                return (True, "Firewall rule FW-014 denies internal access or segment is isolated.")
+                rule = "MFW-014" if "8080" in str(port) else "MFW-031"
+                return (True, f"Firewall rule {rule} denies internal access or segment is isolated.")
 
         return (False, "Network path is reachable based on topology policy.")
+
+    _ORIGIN_TOKENS = (
+        "dmz", "load balancer", "proxy", "management", "mgmt", "vpn", "vlan",
+        "subnet", "internal", "internet",
+    )
+
+    def _origin_allowed(self, allow_line_lower: str, assumed_origin: str) -> bool:
+        """True when the finding's assumed origin appears in the line's allow-list.
+
+        ``allow_line_lower`` is a topology line phrased like "reachable only
+        from the HR subnet and the management VLAN" — it enumerates the
+        origins that ARE allowed. The finding is a dead end only when none of
+        its origin tokens (DMZ, management VLAN, ...) appear in that list.
+        """
+        start = allow_line_lower.find("only")
+        window = allow_line_lower[start:] if start != -1 else allow_line_lower
+        window = window.split(".", 1)[0].split(";", 1)[0]
+        origin = (assumed_origin or "").lower()
+        return any(tok in window and tok in origin for tok in self._ORIGIN_TOKENS)
 
     def calculate_risk_score(
         self,
