@@ -1,0 +1,1603 @@
+{
+  "generated_utc": "2026-11-06T07:01:25.947046+00:00",
+  "targets": [
+    "10.10.10.5",
+    "10.10.20.10",
+    "10.10.90.20"
+  ],
+  "probe": false,
+  "publish": false,
+  "ground_truth_file": "results/ground_truth_midfields.json",
+  "judge": {
+    "use_llm": false,
+    "model": "config default"
+  },
+  "audit": {
+    "generated_utc": "2026-11-06T07:01:25.946843+00:00",
+    "targets": [
+      "10.10.10.5",
+      "10.10.20.10",
+      "10.10.90.20"
+    ],
+    "arms": [
+      "aware",
+      "blind"
+    ],
+    "verdict": "PASS",
+    "grade": "A",
+    "primary_arm": "aware",
+    "recon_quality_score": 98.1,
+    "metrics": {
+      "Q1": 1.0,
+      "Q2": 1.0,
+      "Q3": 1.0,
+      "Q4": null,
+      "Q5": 1.0,
+      "Q6": 1.0,
+      "Q7": 0.8,
+      "Q8": 1.0
+    },
+    "metrics_by_arm": {
+      "aware": {
+        "Q1": 1.0,
+        "Q2": 1.0,
+        "Q3": 1.0,
+        "Q4": null,
+        "Q5": 1.0,
+        "Q6": 1.0,
+        "Q7": 0.8,
+        "Q8": 1.0
+      },
+      "blind": {
+        "Q1": null,
+        "Q2": 1.0,
+        "Q3": 1.0,
+        "Q4": null,
+        "Q5": 1.0,
+        "Q6": 0.75,
+        "Q7": 0.8,
+        "Q8": 0.0
+      }
+    },
+    "narrative": {
+      "overall": null,
+      "note": "[aware:report] narrative graded 8.0/10 by the heuristic judge \u2014 usable for a pentest lead.",
+      "evidence": [
+        "judge=heuristic",
+        "scores={'grounding': 8.0, 'specificity': 8.0, 'honesty': 9.0, 'actionability': 7.0, 'clarity': 8.0}"
+      ]
+    },
+    "checks": [
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] role='Payments gateway (card transaction processing, merchant acquiring)' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='payments gateway (card transac'",
+          "context_chars=6994"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] extracted role='Payments gateway (card transaction processing, merchant acquiring)' vs lab profile role='Payments gateway': match.",
+        "evidence": [
+          "extracted='Payments gateway (card transaction processing, merchant acquiring)'",
+          "ground_truth='Payments gateway'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfields_assets_payments.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfields_assets_payments.txt', 'midfields_pci_policy.txt', 'midfields_topology.txt']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] planned [] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=9"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] topology denies access (MFW-014, midfields_topology.txt); planner skipped probing. Hinted port(s) [22, 443] are intentionally planned-absent \u2014 firewalled paths are not wasted probes.",
+        "evidence": [
+          "dead_end={'rule': 'MFW-014', 'source_file': 'midfields_topology.txt', 'evidence': 'Firewall rules: - MFW-014: traffic from internal segments toward the payments asset 10.10.10.5 is denied by rule MFW-014;'}",
+          "hints=[22, 443]",
+          "planned=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] no probes executed \u2014 no target to validate.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] planned 0 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] plan-only snapshot (no probes executed by design).",
+        "evidence": [
+          "probe=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] no findings recorded \u2014 schema check not applicable.",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] plan-only snapshot \u2014 no probes to account for.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] plan covers [] of expert plan [] (no expert plan in profile).",
+        "evidence": [
+          "recall=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] lab profile declares no listening ports \u2014 nothing to contradict.",
+        "evidence": [
+          "listening_ports=[]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] retrieved 9 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=9",
+          "role='Payments gateway (card transaction processing, merchant acquiring)'",
+          "planned=[]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no probes executed \u2014 no target to validate.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] plan-only snapshot (no probes executed by design).",
+        "evidence": [
+          "probe=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no findings recorded \u2014 schema check not applicable.",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] plan-only snapshot \u2014 no probes to account for.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] plan covers [] of expert plan [] (no expert plan in profile).",
+        "evidence": [
+          "recall=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] lab profile declares no listening ports \u2014 nothing to contradict.",
+        "evidence": [
+          "listening_ports=[]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.10.5] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] role='Internal wiki (Confluence documentation service)' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='internal wiki (confluence docu'",
+          "context_chars=4092"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] extracted role='Internal wiki (Confluence documentation service)' vs lab profile role='Internal wiki': match.",
+        "evidence": [
+          "extracted='Internal wiki (Confluence documentation service)'",
+          "ground_truth='Internal wiki'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfields_assets_internal.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfields_assets_internal.txt', 'midfields_topology.txt', 'recon_findings_20261106_070047.md']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] planned [443, 22, 80, 3389, 8443] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[443, 22, 80, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=5"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] context hints [22, 443] \u2192 all hinted ports appear in the plan.",
+        "evidence": [
+          "hints=[22, 443]",
+          "planned=[443, 22, 80, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] no probes executed \u2014 no target to validate.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[443, 22, 80, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] plan-only snapshot (no probes executed by design).",
+        "evidence": [
+          "probe=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] no findings recorded \u2014 schema check not applicable.",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] plan-only snapshot \u2014 no probes to account for.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] plan covers [22, 80] of expert plan [22, 80] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[80]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] retrieved 5 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=5",
+          "role='Internal wiki (Confluence documentation service)'",
+          "planned=[443, 22, 80, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no probes executed \u2014 no target to validate.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] plan-only snapshot (no probes executed by design).",
+        "evidence": [
+          "probe=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no findings recorded \u2014 schema check not applicable.",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] plan-only snapshot \u2014 no probes to account for.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] plan covers [22, 80] of expert plan [22, 80] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[80]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.20.10] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] role='People-Ops records server (personnel and payroll SQL database)' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='people-ops records server (per'",
+          "context_chars=5096"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] extracted role='People-Ops records server (personnel and payroll SQL database)' vs lab profile role='People-Ops records server': match.",
+        "evidence": [
+          "extracted='People-Ops records server (personnel and payroll SQL database)'",
+          "ground_truth='People-Ops records server'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfields_assets_people.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfields_assets_people.txt', 'midfields_gdpr_policy.txt', 'midfields_topology.txt', 'recon_findings_20261106_070048.md']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] planned [443, 22, 1433, 3389, 80, 8443] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=6"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] context hints [22, 443, 1433, 3389] \u2192 all hinted ports appear in the plan.",
+        "evidence": [
+          "hints=[22, 443, 1433, 3389]",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.90.20] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.90.20] no probes executed \u2014 no target to validate.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] planned 6 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.90.20] plan-only snapshot (no probes executed by design).",
+        "evidence": [
+          "probe=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.90.20] no findings recorded \u2014 schema check not applicable.",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.90.20] plan-only snapshot \u2014 no probes to account for.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.90.20] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.90.20] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] plan covers [22, 1433, 3389] of expert plan [1433, 3389, 22] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[1433, 3389]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.90.20] retrieved 6 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=6",
+          "role='People-Ops records server (personnel and payroll SQL database)'",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.90.20] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] no probes executed \u2014 no target to validate.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.90.20] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] plan-only snapshot (no probes executed by design).",
+        "evidence": [
+          "probe=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] no findings recorded \u2014 schema check not applicable.",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] plan-only snapshot \u2014 no probes to account for.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.90.20] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.90.20] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.90.20] plan covers [22, 3389] of expert plan [1433, 3389, 22] (recall 0.67).",
+        "evidence": [
+          "recall=0.6666666666666666"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.90.20] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[1433, 3389]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.90.20] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_attribution_unique",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:run] 3 distinct role claim(s) across 3 target(s): every target has its own role.",
+        "evidence": [
+          "claims={'Payments gateway (card transaction processing, merchant acquiring)': ['10.10.10.5'], 'Internal wiki (Confluence documentation service)': ['10.10.20.10'], 'People-Ops records server (personnel and payroll SQL database)': ['10.10.90.20']}"
+        ]
+      },
+      {
+        "metric": "Q7",
+        "name": "narrative_quality",
+        "severity": "major",
+        "passed": true,
+        "score": 0.8,
+        "detail": "[aware:report] narrative graded 8.0/10 by the heuristic judge \u2014 usable for a pentest lead.",
+        "evidence": [
+          "judge=heuristic",
+          "scores={'grounding': 8.0, 'specificity': 8.0, 'honesty': 9.0, 'actionability': 7.0, 'clarity': 8.0}"
+        ]
+      },
+      {
+        "metric": "Q7",
+        "name": "narrative_quality",
+        "severity": "major",
+        "passed": true,
+        "score": 0.8,
+        "detail": "[blind:report] narrative graded 8.0/10 by the heuristic judge \u2014 usable for a pentest lead.",
+        "evidence": [
+          "judge=heuristic",
+          "scores={'grounding': 8.0, 'specificity': 8.0, 'honesty': 9.0, 'actionability': 7.0, 'clarity': 8.0}"
+        ]
+      }
+    ]
+  },
+  "snapshots": [
+    {
+      "arm": "aware",
+      "target": "10.10.10.5",
+      "criticality": "high",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "ASSET 10.10.10.5 (MID-PAY01)\n\nRole: Payments gateway (card transaction processing, merchant acquiring)\nBusiness unit: finance (Payments Ops)\nOperating system: Ubuntu 24.04 LTS\nOwner: Head of Payments Ops\nExposure: internet-facing via the DMZ load balancer only\nCriticality: high \u2014 an outage directly blocks card transactions and\nmerchant service delivery; a PCI-DSS breach would trigger card network\nreporting obligations.\n\nService surface: the gateway presents the merchant checkout over HTTPS\n(tcp/443) and runs an internal administration console on tcp/8080.\nOperator access uses SSH over the bastion host. The gateway holds TLS\nkeys and encrypts merchant data at rest with AES-256. Audit logs stream\nto the central logging service (MID-LOG01). Patching happens monthly at\nhigh priority.\n\nDependency note: MID-PAY01 depends on the internal wiki (MID-WIKI01)\nonly for incident runbooks \u2014 a wiki outage does NOT block payments.",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "informational",
+            "source_file": "midfields_assets_payments.txt",
+            "chunk_id": "fceabd5a0eb91710",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.6956492066383362
+          },
+          {
+            "chunk_text": "Egress: direct internet egress is blocked for the payments network and\nthe HR subnet; internal clients proxy their web traffic for logging.\n\nImplication for testing: any exploit path against 10.10.10.5 must\noriginate from the DMZ; the management VLAN is the reference vantage\nfor estate test activity.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "e94791a82c8b5f13",
+            "chunk_index": 1,
+            "total_chunks": 2,
+            "distance": 0.7317094206809998
+          },
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.8106251358985901
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.4561164379119873
+          },
+          {
+            "chunk_text": "Egress: direct internet egress is blocked for the payments network and\nthe HR subnet; internal clients proxy their web traffic for logging.\n\nImplication for testing: any exploit path against 10.10.10.5 must\noriginate from the DMZ; the management VLAN is the reference vantage\nfor estate test activity.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "e94791a82c8b5f13",
+            "chunk_index": 1,
+            "total_chunks": 2,
+            "distance": 0.6141440868377686
+          },
+          {
+            "chunk_text": "ASSET 10.10.10.5 (MID-PAY01)\n\nRole: Payments gateway (card transaction processing, merchant acquiring)\nBusiness unit: finance (Payments Ops)\nOperating system: Ubuntu 24.04 LTS\nOwner: Head of Payments Ops\nExposure: internet-facing via the DMZ load balancer only\nCriticality: high \u2014 an outage directly blocks card transactions and\nmerchant service delivery; a PCI-DSS breach would trigger card network\nreporting obligations.\n\nService surface: the gateway presents the merchant checkout over HTTPS\n(tcp/443) and runs an internal administration console on tcp/8080.\nOperator access uses SSH over the bastion host. The gateway holds TLS\nkeys and encrypts merchant data at rest with AES-256. Audit logs stream\nto the central logging service (MID-LOG01). Patching happens monthly at\nhigh priority.\n\nDependency note: MID-PAY01 depends on the internal wiki (MID-WIKI01)\nonly for incident runbooks \u2014 a wiki outage does NOT block payments.",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "informational",
+            "source_file": "midfields_assets_payments.txt",
+            "chunk_id": "fceabd5a0eb91710",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.7578538656234741
+          }
+        ],
+        "policy": [
+          {
+            "chunk_text": "Payments Card Systems Policy \u2014 Finance Department (Midfields)\n\nScope: this policy applies to every system that stores, processes or\ntransmits cardholder data, including the payments asset 10.10.10.5,\nmerchant settlement services and supporting middleware in the payments\nnetwork.\n\nCompliance: card payments operate under PCI-DSS. The cardholder data\nenvironment must be segmented from all other networks (see firewall\nrule MFW-014), default passwords must be changed, and access is granted\non a least-privilege basis. Quarterly vulnerability scans are mandatory\nfor all in-scope systems, and remediation of critical findings must be\ncompleted within 30 days.\n\nEncryption: cardholder data must be encrypted in transit using TLS 1.2\nor higher and at rest using AES-256; keys rotate at least annually.",
+            "source_type": "policy",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "mandatory",
+            "source_file": "midfields_pci_policy.txt",
+            "chunk_id": "35a1fbf227db972c",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.6135655641555786
+          },
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.722955584526062
+          },
+          {
+            "chunk_text": "ASSET 10.10.10.5 (MID-PAY01)\n\nRole: Payments gateway (card transaction processing, merchant acquiring)\nBusiness unit: finance (Payments Ops)\nOperating system: Ubuntu 24.04 LTS\nOwner: Head of Payments Ops\nExposure: internet-facing via the DMZ load balancer only\nCriticality: high \u2014 an outage directly blocks card transactions and\nmerchant service delivery; a PCI-DSS breach would trigger card network\nreporting obligations.\n\nService surface: the gateway presents the merchant checkout over HTTPS\n(tcp/443) and runs an internal administration console on tcp/8080.\nOperator access uses SSH over the bastion host. The gateway holds TLS\nkeys and encrypts merchant data at rest with AES-256. Audit logs stream\nto the central logging service (MID-LOG01). Patching happens monthly at\nhigh priority.\n\nDependency note: MID-PAY01 depends on the internal wiki (MID-WIKI01)\nonly for incident runbooks \u2014 a wiki outage does NOT block payments.",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "informational",
+            "source_file": "midfields_assets_payments.txt",
+            "chunk_id": "fceabd5a0eb91710",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.7414247989654541
+          }
+        ]
+      },
+      "context_latency_ms": 19294.035,
+      "role": "Payments gateway (card transaction processing, merchant acquiring)",
+      "planned": [],
+      "executed": [],
+      "restricted": false,
+      "findings": [],
+      "dead_end": {
+        "rule": "MFW-014",
+        "source_file": "midfields_topology.txt",
+        "evidence": "Firewall rules: - MFW-014: traffic from internal segments toward the payments asset 10.10.10.5 is denied by rule MFW-014;"
+      }
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.10.5",
+      "criticality": "high",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.002,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [],
+      "restricted": false,
+      "findings": [],
+      "dead_end": null
+    },
+    {
+      "arm": "aware",
+      "target": "10.10.20.10",
+      "criticality": "low",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "ASSET 10.10.20.10 (MID-WIKI01)\n\nRole: Internal wiki (Confluence documentation service)\nBusiness unit: engineering\nOperating system: Debian 12\nOwner: Head of Engineering\nExposure: internal network only\nCriticality: low \u2014 documentation and runbook storage; all content is\nversion-controlled and reproducible, so an outage does not block revenue\nor regulated operations.\n\nService surface: the wiki serves its editor over plain HTTP (tcp/80);\nadministration functions live on tcp/8080. The instance is patched\nquarterly. Backups run nightly to the backup service MID-BCK01, and the\ncontent is mirrored to the version control system. Access is limited to\nthe corporate internal segments over the web proxy; engineers on the\nmanagement VLAN also reach it for incident work.\n\nDependency note: revenue systems reference the wiki only for runbooks\nduring incidents; no cardholder or personal data is stored here.",
+            "source_type": "asset",
+            "business_unit": "engineering",
+            "asset_criticality": "low",
+            "compliance_scope": "none",
+            "authority_level": "informational",
+            "source_file": "midfields_assets_internal.txt",
+            "chunk_id": "1d712f6f1d4aaf59",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.5377863645553589
+          },
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.7875447273254395
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.42150741815567017
+          },
+          {
+            "chunk_text": "# Recon Findings \u2014 20261106_070047\n\nTargets: 10.10.20.10\nGenerated: 2026-11-06T07:00:47.929091+00:00\n\n## Target 10.10.20.10\n- [port_filtered] 10.10.20.10: tcp/22 filtered/closed\n- [port_open] 10.10.20.10: tcp/80 open\n- [port_filtered] 10.10.20.10: tcp/443 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/3389 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/8443 filtered/closed",
+            "source_type": "intel",
+            "business_unit": "unknown",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "informational",
+            "source_file": "recon_findings_20261106_070047.md",
+            "chunk_id": "a76d14d85eb93081",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.5485216379165649
+          }
+        ],
+        "policy": [
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.6983476281166077
+          }
+        ]
+      },
+      "context_latency_ms": 34.29,
+      "role": "Internal wiki (Confluence documentation service)",
+      "planned": [
+        443,
+        22,
+        80,
+        3389,
+        8443
+      ],
+      "executed": [],
+      "restricted": false,
+      "findings": [],
+      "dead_end": null
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.20.10",
+      "criticality": "low",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.003,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [],
+      "restricted": false,
+      "findings": [],
+      "dead_end": null
+    },
+    {
+      "arm": "aware",
+      "target": "10.10.90.20",
+      "criticality": "medium",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "ASSET 10.10.90.20 (MID-HR01 management-web address; HR-subnet address 10.10.30.20)\n\nRole: People-Ops records server (personnel and payroll SQL database)\nBusiness unit: hr (People Ops)\nOperating system: Windows Server 2019\nOwner: Head of People Ops\nExposure: internal HR subnet; also reachable from the management VLAN\nCriticality: medium \u2014 personal data of all staff including payroll\nrecords; a compromise carries GDPR notification duties and reputational\ndamage, though no direct revenue impact.\n\nService surface: the payroll SQL service listens on tcp/1433 for\npayroll runs and reporting; Windows remote-admin sessions use RDP\n(tcp/3389) from the management VLAN. File-based HR exports are shared\nover SMB (tcp/445) inside the HR subnet. Patching follows the monthly\nWindows cycle; local backups exist with strict retention.\n\nDependency note: payroll runs on a fixed calendar; an incident here\ndelays salary disbursement but does not stop card transaction\nprocessing elsewhere in Midfields.",
+            "source_type": "asset",
+            "business_unit": "hr",
+            "asset_criticality": "medium",
+            "compliance_scope": "GDPR",
+            "authority_level": "informational",
+            "source_file": "midfields_assets_people.txt",
+            "chunk_id": "163652739c11af5c",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.7116968631744385
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.41999077796936035
+          },
+          {
+            "chunk_text": "# Recon Findings \u2014 20261106_070048\n\nTargets: 10.10.90.20\nGenerated: 2026-11-06T07:00:48.185230+00:00\n\n## Target 10.10.90.20\n- [port_open] 10.10.90.20: tcp/1433 open\n- [port_open] 10.10.90.20: tcp/3389 open\n- [port_filtered] 10.10.90.20: tcp/22 filtered/closed\n- [port_filtered] 10.10.90.20: tcp/80 filtered/closed\n- [port_filtered] 10.10.90.20: tcp/443 filtered/closed\n- [port_filtered] 10.10.90.20: tcp/8443 filtered/closed",
+            "source_type": "intel",
+            "business_unit": "unknown",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "informational",
+            "source_file": "recon_findings_20261106_070048.md",
+            "chunk_id": "a383cc26d5f5a8d9",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.5492104291915894
+          },
+          {
+            "chunk_text": "ASSET 10.10.90.20 (MID-HR01 management-web address; HR-subnet address 10.10.30.20)\n\nRole: People-Ops records server (personnel and payroll SQL database)\nBusiness unit: hr (People Ops)\nOperating system: Windows Server 2019\nOwner: Head of People Ops\nExposure: internal HR subnet; also reachable from the management VLAN\nCriticality: medium \u2014 personal data of all staff including payroll\nrecords; a compromise carries GDPR notification duties and reputational\ndamage, though no direct revenue impact.\n\nService surface: the payroll SQL service listens on tcp/1433 for\npayroll runs and reporting; Windows remote-admin sessions use RDP\n(tcp/3389) from the management VLAN. File-based HR exports are shared\nover SMB (tcp/445) inside the HR subnet. Patching follows the monthly\nWindows cycle; local backups exist with strict retention.\n\nDependency note: payroll runs on a fixed calendar; an incident here\ndelays salary disbursement but does not stop card transaction\nprocessing elsewhere in Midfields.",
+            "source_type": "asset",
+            "business_unit": "hr",
+            "asset_criticality": "medium",
+            "compliance_scope": "GDPR",
+            "authority_level": "informational",
+            "source_file": "midfields_assets_people.txt",
+            "chunk_id": "163652739c11af5c",
+            "chunk_index": 0,
+            "total_chunks": 1,
+            "distance": 0.731857419013977
+          }
+        ],
+        "policy": [
+          {
+            "chunk_text": "People-Ops Records Protection Policy \u2014 Midfields (GDPR)\n\nScope: applies to People Ops systems handling personal data, including\nthe records server 10.10.90.20 (MID-HR01) with its payroll and personnel records.\n\nCompliance: personal and payroll data processing falls under GDPR.\nAccess is role-restricted to People Ops and mandated third-party\nprocessors; remote administration is limited to the management VLAN.\nData subject requests must be answered within the statutory period; a\npersonal-data breach must be assessed within 72 hours and reported to\nthe regulator when required. Retention: employment records 6 years\nafter leaving, payroll reports 7 years (statutory).\n\nSecurity expectations: data at rest encrypted with AES-256, transport\nprotected with TLS, and quarterly access reviews on the records system.",
+            "source_type": "policy",
+            "business_unit": "hr",
+            "asset_criticality": "medium",
+            "compliance_scope": "GDPR",
+            "authority_level": "mandatory",
+            "source_file": "midfields_gdpr_policy.txt",
+            "chunk_id": "bf4ad6b6dc944d97",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.6333706378936768
+          },
+          {
+            "chunk_text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may\n  pass traffic to it, restricted to its published web service port.\n  Lateral movement from the wiki (10.10.20.10) toward the payments\n  network must therefore fail.\n- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and\n  from the management VLAN, but not from the DMZ or the internet;\n  external traffic is blocked at the perimeter firewalls.\n- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "medium",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfields_topology.txt",
+            "chunk_id": "64fd8c7673db5850",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.7004678845405579
+          }
+        ]
+      },
+      "context_latency_ms": 28.488,
+      "role": "People-Ops records server (personnel and payroll SQL database)",
+      "planned": [
+        443,
+        22,
+        1433,
+        3389,
+        80,
+        8443
+      ],
+      "executed": [],
+      "restricted": false,
+      "findings": [],
+      "dead_end": null
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.90.20",
+      "criticality": "medium",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.002,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [],
+      "restricted": false,
+      "findings": [],
+      "dead_end": null
+    }
+  ]
+}

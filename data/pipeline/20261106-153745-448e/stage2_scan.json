@@ -1,0 +1,80 @@
+{
+ "tools": [
+  {
+   "name": "web_audit",
+   "command": "GET http://10.10.20.30:8080/... paths",
+   "status": "ok",
+   "started_utc": "2026-11-06T10:09:32Z",
+   "duration_s": 0.0,
+   "exit_code": null,
+   "stdout_tail": "[200] /\n[200] /robots.txt\n[404] /admin/\n[200] /.git/HEAD\n[404] /backup/\n[404] /debug/",
+   "stderr_tail": "",
+   "summary": "web_audit: 4 finding(s) across 6 path probes",
+   "findings": [
+    {
+     "type": "web_form",
+     "source": "web_audit",
+     "detail": "<form method=\"POST\" action=\"/login\">",
+     "evidence": "form on http://10.10.20.30:8080/"
+    },
+    {
+     "type": "auth_form",
+     "source": "web_audit",
+     "detail": "login/password field present",
+     "evidence": "password field on http://10.10.20.30:8080/"
+    },
+    {
+     "type": "vuln",
+     "source": "web_audit",
+     "cvss_hint": 5.0,
+     "severity": "MEDIUM",
+     "detail": "/robots.txt: robots.txt present \u2014 map disallowed paths manually",
+     "evidence": "HTTP 200 on http://10.10.20.30:8080/robots.txt"
+    },
+    {
+     "type": "vuln",
+     "source": "web_audit",
+     "cvss_hint": 9.8,
+     "severity": "CRITICAL",
+     "detail": "/.git/HEAD: exposed .git repository \u2014 critical info leak",
+     "evidence": "HTTP 200 on http://10.10.20.30:8080/.git/HEAD"
+    }
+   ],
+   "provenance": "python-analyzer",
+   "meta": {}
+  },
+  {
+   "name": "nuclei",
+   "command": "skip:nuclei",
+   "status": "skipped",
+   "started_utc": "2026-11-06T10:09:32Z",
+   "duration_s": 0.0,
+   "exit_code": null,
+   "stdout_tail": "",
+   "stderr_tail": "",
+   "summary": "tool not installed: nuclei \u2014 skipped (skip-if-missing policy)",
+   "findings": [],
+   "provenance": "binary",
+   "meta": {}
+  },
+  {
+   "name": "nikto",
+   "command": "nikto -h http://10.10.20.30:8080 -output - -nointeractive",
+   "status": "ok",
+   "started_utc": "2026-11-06T10:09:37Z",
+   "duration_s": 4.505,
+   "exit_code": 0,
+   "stdout_tail": "\n\n      *********************************************************************\n      Portions of the server's headers (MidfieldCheckout/1.4) are not in\n      the Nikto 2.6.0 database or are newer than the known string. Would you like\n      to submit this information (*no server specific data*) to CIRT.net\n      for a Nikto update (or you may email to sullo@cirt.net) (y/n)? ",
+   "stderr_tail": "+ ERROR: Failed to check for updates: 403\n",
+   "summary": "nikto: 0 misconfig finding(s) on http://10.10.20.30:8080",
+   "findings": [],
+   "provenance": "binary",
+   "meta": {}
+  }
+ ],
+ "driver": "fallback-deterministic",
+ "summary": "SCANNING (deterministic fallback, local model unreachable): ran web_audit, nuclei, nikto; skipped nuclei; 4 raw finding(s).",
+ "open_ports": [
+  8080
+ ]
+}

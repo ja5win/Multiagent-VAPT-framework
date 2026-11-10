@@ -1,0 +1,8 @@
+{
+  "source_type": "policy",
+  "business_unit": "hr",
+  "asset_criticality": "medium",
+  "compliance_scope": "GDPR",
+  "authority_level": "mandatory",
+  "source_file": "midfields_gdpr_policy.txt"
+}

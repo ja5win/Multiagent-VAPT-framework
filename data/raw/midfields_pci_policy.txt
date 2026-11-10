@@ -1,0 +1,24 @@
+Payments Card Systems Policy — Finance Department (Midfields)
+
+Scope: this policy applies to every system that stores, processes or
+transmits cardholder data, including the payments asset 10.10.10.5,
+merchant settlement services and supporting middleware in the payments
+network.
+
+Compliance: card payments operate under PCI-DSS. The cardholder data
+environment must be segmented from all other networks (see firewall
+rule MFW-014), default passwords must be changed, and access is granted
+on a least-privilege basis. Quarterly vulnerability scans are mandatory
+for all in-scope systems, and remediation of critical findings must be
+completed within 30 days.
+
+Encryption: cardholder data must be encrypted in transit using TLS 1.2
+or higher and at rest using AES-256; keys rotate at least annually.
+
+Monitoring: all access to payment systems must be logged and reviewed;
+retention is 12 months. Alerts must fire on repeated failed logins and
+on any direct service connection from outside the payments network
+segment.
+
+Authority: mandatory for all business units. Exceptions require written
+CISO and finance compliance officer approval, reviewed quarterly.

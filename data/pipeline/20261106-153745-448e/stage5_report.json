@@ -1,0 +1,61 @@
+{
+ "report_md": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261106-153745-448e/report_20261106-153745-448e.md",
+ "report_pdf": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261106-153745-448e/report_20261106-153745-448e.pdf",
+ "kb_hits": {
+  "remediation": [
+   {
+    "source": "midfields_remediation_playbook.txt",
+    "text": "REMEDIATION PLAYBOOK \u2014 WEB APPLICATION FINDING CLASSES\n\nSCOPE\nThis playbook is the authoritative remediation text the report agent cites\nfor web-application finding classes. Each finding class below maps to the\nMidfields secure-baseline requirements and to the PCI-DSS controls listed\nin midfields_pci_policy.\n\nSQL INJECTION (login, lookup, search classes)\n1. Replace every f-string / string-concaten"
+   },
+   {
+    "source": "midfields_remediation_playbook.txt",
+    "text": "AUTHENTICATION / SESSION CONTROL WEAKNESS\n1. Server-side session store; authorisation decisions must never be taken\n   from a client-controlled cookie value (role=admin must be verified\n   server-side against the session record).\n2. Rate limiting and account-lockout on the login endpoint.\n3. Password storage: salted adaptive hash (argon2id/bcrypt).\nPCI mapping: requirement 8 (identity management)."
+   },
+   {
+    "source": "midfields_gdpr_policy.txt",
+    "text": "Security expectations: data at rest encrypted with AES-256, transport\nprotected with TLS, and quarterly access reviews on the records system.\n\nAuthority: mandatory for the hr business unit; exceptions require DPO\nsign-off. Remediation for confirmed personal-data exposure follows the\nfast-track process and must complete within 14 days."
+   },
+   {
+    "source": "midfields_remediation_playbook.txt",
+    "text": "TRANSPORT / SECURITY HEADERS\n1. HSTS with max-age>=31536000 behind TLS termination.\n2. Deploy CSP (script-src 'self'), X-Content-Type-Options: nosniff,\n   X-Frame-Options: DENY, Referrer-Policy: no-referrer.\n3. Internal lab TLS must use certs from the Midfields internal CA with\n   automated rotation; expired/impossible cert chains block go-live.\n\nIDOR / PREDICTABLE RESOURCE ENUMERATION (history/<i"
+   }
+  ],
+  "compliance": [
+   {
+    "source": "midfields_profile.txt",
+    "text": "Regulation: card payments fall under PCI-DSS; personnel and payroll\nrecords fall under GDPR. Compliance findings on these estates are\nmandatory to remediate within their published SLAs.\n\nTest estates (this lab): the internal segments host MID-PAY01 (payments\ngateway), MID-WIKI01 (internal wiki) and MID-HR01 (records server).\nQuarterly security reviews are performed from the management VLAN."
+   },
+   {
+    "source": "midfields_gdpr_policy.txt",
+    "text": "People-Ops Records Protection Policy \u2014 Midfields (GDPR)\n\nScope: applies to People Ops systems handling personal data, including\nthe records server 10.10.90.20 (MID-HR01) with its payroll and personnel records.\n\nCompliance: personal and payroll data processing falls under GDPR.\nAccess is role-restricted to People Ops and mandated third-party\nprocessors; remote administration is limited to the manag"
+   },
+   {
+    "source": "midfields_payapp_asset.txt",
+    "text": "BUSINESS CONTEXT\n- Business unit: acquiring & settlement (finance).\n- Criticality: HIGH \u2014 the gateway references live card-account routing\n  metadata in production; a compromise of admin functions would allow\n  settlement rerouting and card metadata exfiltration.\n- Compliance scope: PCI-DSS. GDPR obligations apply to the settlement\n  metadata stored in the backing database.\n- Trust boundaries: rea"
+   },
+   {
+    "source": "midfields_pci_policy.txt",
+    "text": "Payments Card Systems Policy \u2014 Finance Department (Midfields)\n\nScope: this policy applies to every system that stores, processes or\ntransmits cardholder data, including the payments asset 10.10.10.5,\nmerchant settlement services and supporting middleware in the payments\nnetwork.\n\nCompliance: card payments operate under PCI-DSS. The cardholder data\nenvironment must be segmented from all other netwo"
+   }
+  ],
+  "asset": [
+   {
+    "source": "midfields_assets_internal.txt",
+    "text": "ASSET 10.10.20.10 (MID-WIKI01)\n\nRole: Internal wiki (Confluence documentation service)\nBusiness unit: engineering\nOperating system: Debian 12\nOwner: Head of Engineering\nExposure: internal network only\nCriticality: low \u2014 documentation and runbook storage; all content is\nversion-controlled and reproducible, so an outage does not block revenue\nor regulated operations.\n\nService surface: the wiki serve"
+   },
+   {
+    "source": "midfields_topology.txt",
+    "text": "Egress: direct internet egress is blocked for the payments network and\nthe HR subnet; internal clients proxy their web traffic for logging.\n\nImplication for testing: any exploit path against 10.10.10.5 must\noriginate from the DMZ; the management VLAN is the reference vantage\nfor estate test activity."
+   },
+   {
+    "source": "midfields_topology.txt",
+    "text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; onl"
+   },
+   {
+    "source": "midfields_assets_payments.txt",
+    "text": "ASSET 10.10.10.5 (MID-PAY01)\n\nRole: Payments gateway (card transaction processing, merchant acquiring)\nBusiness unit: finance (Payments Ops)\nOperating system: Ubuntu 24.04 LTS\nOwner: Head of Payments Ops\nExposure: internet-facing via the DMZ load balancer only\nCriticality: high \u2014 an outage directly blocks card transactions and\nmerchant service delivery; a PCI-DSS breach would trigger card network\n"
+   }
+  ]
+ },
+ "summary": "report generated"
+}

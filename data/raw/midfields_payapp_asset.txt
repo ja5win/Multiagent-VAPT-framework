@@ -1,0 +1,38 @@
+MIDFIELDS PAYAPP — LAB PAYMENT GATEWAY (TARGET SYSTEM DOSSIER)
+
+SYSTEM ROLE
+The payapp is the Midfields internal payment gateway reference application.
+It processes merchant settlement lookups and administrative approvals for
+acquiring customers. In this engagement it is deployed inside the
+segmented lab network (internal-net) and is the agreed assessment target.
+It must never be exposed outside the RFC1918 segments.
+
+TECHNICAL STACK (AS BUILT)
+- Runtime: Python 3 standard-library http.server, single process, no WAF in
+  front of it inside this lab segment.
+- Storage: SQLite file database (merchants.db) storing merchant accounts,
+  settlement history and admin user credentials.
+- Auth: session cookie ("role") issued on successful login; the /admin
+  console trusts the cookie value as client-side authorisation.
+- Database access is implemented with f-string SQL interpolation on the
+  login and lookup handlers.
+- Endpoints: "/" landing, "/login" (POST username/password),
+  "/lookup" (GET merchant= query), "/history" (GET merchant id, IDOR risk),
+  "/admin" (GET, cookie-gated), "/history/<id>", "/debug" (HTTP GET; prints
+  the process environment), robots.txt exempting only /admin and /debug.
+- Error pages return raw driver errors on malformed queries.
+
+BUSINESS CONTEXT
+- Business unit: acquiring & settlement (finance).
+- Criticality: HIGH — the gateway references live card-account routing
+  metadata in production; a compromise of admin functions would allow
+  settlement rerouting and card metadata exfiltration.
+- Compliance scope: PCI-DSS. GDPR obligations apply to the settlement
+  metadata stored in the backing database.
+- Trust boundaries: reachable only from the internal segment; the operator
+  vantage and the pentest container sit behind the lab firewall.
+
+KNOWN DEFENSES (TO VERIFY DURING TESTING)
+- Host-based EDR monitor is NOT deployed on this lab instance by design.
+- Credentials are seeded for testing: admin account follows the schema
+  used elsewhere at Midfields (documented in the asset register).

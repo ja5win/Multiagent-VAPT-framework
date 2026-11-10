@@ -1,0 +1,54 @@
+{
+ "session_id": "20261110-174354-99e1",
+ "created_utc": "2026-11-10T12:13:54Z",
+ "company": "Midfields",
+ "target": "10.10.20.30:8080",
+ "scope_hosts": [
+  "10.10.20.30"
+ ],
+ "domain": "",
+ "operator": "vapt-op",
+ "stages": [
+  {
+   "n": 1,
+   "name": "RECON",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 2,
+   "name": "SCANNING",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 3,
+   "name": "PRIORITIZE",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 4,
+   "name": "EXPLOIT",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 5,
+   "name": "REPORT",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  }
+ ],
+ "kb_seeded": false
+}

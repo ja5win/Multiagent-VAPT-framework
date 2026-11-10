@@ -1,0 +1,20 @@
+ASSET 10.10.10.5 (MID-PAY01)
+
+Role: Payments gateway (card transaction processing, merchant acquiring)
+Business unit: finance (Payments Ops)
+Operating system: Ubuntu 24.04 LTS
+Owner: Head of Payments Ops
+Exposure: internet-facing via the DMZ load balancer only
+Criticality: high — an outage directly blocks card transactions and
+merchant service delivery; a PCI-DSS breach would trigger card network
+reporting obligations.
+
+Service surface: the gateway presents the merchant checkout over HTTPS
+(tcp/443) and runs an internal administration console on tcp/8080.
+Operator access uses SSH over the bastion host. The gateway holds TLS
+keys and encrypts merchant data at rest with AES-256. Audit logs stream
+to the central logging service (MID-LOG01). Patching happens monthly at
+high priority.
+
+Dependency note: MID-PAY01 depends on the internal wiki (MID-WIKI01)
+only for incident runbooks — a wiki outage does NOT block payments.

@@ -1,0 +1,8 @@
+{
+  "source_type": "policy",
+  "business_unit": "unknown",
+  "asset_criticality": "low",
+  "compliance_scope": "none",
+  "authority_level": "informational",
+  "source_file": "midfields_profile.txt"
+}

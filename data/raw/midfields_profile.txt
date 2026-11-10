@@ -1,0 +1,21 @@
+Midfields — Company Profile (organizational context snapshot)
+
+Midfields is a FinTech company operating a consumer payments platform,
+merchant acquiring services and B2B payout processing for its clients.
+The company serves retail merchants and marketplaces and processes card
+payments around the clock.
+
+Business units owning the technical estate:
+- finance / Payments Ops: owns revenue-facing transaction systems and
+  the cardholder data environment.
+- engineering: owns internal tooling, the documentation wiki, monitoring
+  and development services.
+- hr / People Ops: owns personnel and payroll records systems.
+
+Regulation: card payments fall under PCI-DSS; personnel and payroll
+records fall under GDPR. Compliance findings on these estates are
+mandatory to remediate within their published SLAs.
+
+Test estates (this lab): the internal segments host MID-PAY01 (payments
+gateway), MID-WIKI01 (internal wiki) and MID-HR01 (records server).
+Quarterly security reviews are performed from the management VLAN.

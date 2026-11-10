@@ -1,0 +1,24 @@
+Network topology and firewall policy — Midfields
+
+Segments: the payments network is 10.10.10.0/24, the general internal
+segments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR
+subnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at
+192.168.10.0/24.
+
+Firewall rules:
+- MFW-014: traffic from internal segments toward the payments asset
+  10.10.10.5 is denied by rule MFW-014; only the DMZ load balancer may
+  pass traffic to it, restricted to its published web service port.
+  Lateral movement from the wiki (10.10.20.10) toward the payments
+  network must therefore fail.
+- MID-WIKI01 (10.10.20.10) is reachable from all internal segments and
+  from the management VLAN, but not from the DMZ or the internet;
+  external traffic is blocked at the perimeter firewalls.
+- MID-HR01 (10.10.30.20) is reachable only from the HR subnet and the management VLAN at 10.10.90.20; all other access is denied by rule MFW-031.
+
+Egress: direct internet egress is blocked for the payments network and
+the HR subnet; internal clients proxy their web traffic for logging.
+
+Implication for testing: any exploit path against 10.10.10.5 must
+originate from the DMZ; the management VLAN is the reference vantage
+for estate test activity.

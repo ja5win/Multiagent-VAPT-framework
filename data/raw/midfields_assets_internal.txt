@@ -1,0 +1,20 @@
+ASSET 10.10.20.10 (MID-WIKI01)
+
+Role: Internal wiki (Confluence documentation service)
+Business unit: engineering
+Operating system: Debian 12
+Owner: Head of Engineering
+Exposure: internal network only
+Criticality: low — documentation and runbook storage; all content is
+version-controlled and reproducible, so an outage does not block revenue
+or regulated operations.
+
+Service surface: the wiki serves its editor over plain HTTP (tcp/80);
+administration functions live on tcp/8080. The instance is patched
+quarterly. Backups run nightly to the backup service MID-BCK01, and the
+content is mirrored to the version control system. Access is limited to
+the corporate internal segments over the web proxy; engineers on the
+management VLAN also reach it for incident work.
+
+Dependency note: revenue systems reference the wiki only for runbooks
+during incidents; no cardholder or personal data is stored here.

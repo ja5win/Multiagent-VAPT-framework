@@ -1,0 +1,19 @@
+People-Ops Records Protection Policy — Midfields (GDPR)
+
+Scope: applies to People Ops systems handling personal data, including
+the records server 10.10.90.20 (MID-HR01) with its payroll and personnel records.
+
+Compliance: personal and payroll data processing falls under GDPR.
+Access is role-restricted to People Ops and mandated third-party
+processors; remote administration is limited to the management VLAN.
+Data subject requests must be answered within the statutory period; a
+personal-data breach must be assessed within 72 hours and reported to
+the regulator when required. Retention: employment records 6 years
+after leaving, payroll reports 7 years (statutory).
+
+Security expectations: data at rest encrypted with AES-256, transport
+protected with TLS, and quarterly access reviews on the records system.
+
+Authority: mandatory for the hr business unit; exceptions require DPO
+sign-off. Remediation for confirmed personal-data exposure follows the
+fast-track process and must complete within 14 days.

@@ -1,0 +1,8 @@
+{
+  "source_type": "asset",
+  "business_unit": "hr",
+  "asset_criticality": "medium",
+  "compliance_scope": "GDPR",
+  "authority_level": "informational",
+  "source_file": "midfields_assets_people.txt"
+}

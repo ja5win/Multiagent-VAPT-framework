@@ -1,0 +1,147 @@
+{
+ "driver": "agent-session:GLM-5.3-Flash",
+ "tools": [
+  {
+   "name": "dns_probe",
+   "command": "resolve 10.10.20.30",
+   "status": "ok",
+   "started_utc": "2026-11-06T12:40:40Z",
+   "duration_s": 0.0,
+   "exit_code": null,
+   "stdout_tail": "10.10.20.30",
+   "stderr_tail": "",
+   "summary": "dns_probe: 10.10.20.30 resolves to 10.10.20.30",
+   "findings": [
+    {
+     "type": "dns_record",
+     "record_type": "A",
+     "value": "10.10.20.30"
+    }
+   ],
+   "provenance": "python-analyzer",
+   "meta": {}
+  },
+  {
+   "name": "nmap_scan",
+   "command": "nmap -sV -sC -p 80,443,8080,8443 -oN - 10.10.20.30",
+   "status": "ok",
+   "started_utc": "2026-11-06T12:42:14Z",
+   "duration_s": 94.768,
+   "exit_code": 0,
+   "stdout_tail": "ed method ('OPTIONS').</p>\n|     <p>Error code explanation: 501 - Server does not support this operation.</p>\n|     </body>\n|     </html>\n|   RTSPRequest: \n|     <!DOCTYPE HTML>\n|     <html lang=\"en\">\n|     <head>\n|     <meta charset=\"utf-8\">\n|     <title>Error response</title>\n|     </head>\n|     <body>\n|     <h1>Error response</h1>\n|     <p>Error code: 400</p>\n|     <p>Message: Bad request version ('RTSP/1.0').</p>\n|     <p>Error code explanation: 400 - Bad request syntax or unsupported method.</p>\n|     </body>\n|_    </html>\n|_http-title: Midfields Checkout\n| http-git: \n|   10.10.20.30:8080/.git/\n|_    Potential Git repository found (found 1/6 expected files)\n8443/tcp closed https-alt\n1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :\nSF-Port8080-TCP:V=7.98%I=7%D=11/6%Time=6AEDCACF%P=x86_64-pc-linux-gnu%r(Ge\nSF:tRequest,363,\"HTTP/1\\.0\\x20200\\x20OK\\r\\nServer:\\x20MidfieldCheckout/1\\.\nSF:4\\x20Python/3\\.11\\.18\\r\\nDate:\\x20Fri,\\x2006\\x20Nov\\x202026\\x2012:40:47\nSF:\\x20GMT\\r\\nContent-Type:\\x20text/html;\\x20charset=utf-8\\r\\nContent-Leng\nSF:th:\\x20705\\r\\n\\r\\n<html><head><title>Midfields\\x20Checkout</title>\\n<st\nSF:yle>body{font-family:sans-serif;margin:2rem;background:#f4f6f8}\\n\\.box{\nSF:background:#fff;border:1px\\x20solid\\x20#ccc;border-radius:8px;padding:1\nSF:rem;max-width:920px}\\nh1\\x20{\\x20color:#123\\x20}\\x20table{border-collap\nSF:se:collapse}\\x20td,th{border:1px\\x20solid\\x20#999;padding:4px\\x2010px}<\nSF:/style></head>\\n<body><h1>Midfields\\x20Checkout</h1>\\n<div\\x20class=\\\"b\nSF:ox\\\"><p>Employee\\x20payments\\x20portal\\x20\\(beta\\)\\.\\x20Sign\\x20in\\x20t\nSF:o\\x20view\\x20transactions\\x20and\\x20run\\x20merchant\\x20lookups\\.</p>\\n<\nSF:form\\x20method=\\\"POST\\\"\\x20action=\\\"/login\\\">User:\\x20<input\\x20name=\\\"\nSF:username\\\">\\x20Password:\\x20<input\\x20type=\\\"password\\\"\\x20name=\\\"passw\nSF:ord\\\">\\n<button>Login</button></form>\\n<p><a\\x20href=\\\"/lookup\\\">Paymen\nSF:ts\\x20lookup</a>\\x20&middot;\\x20<a\\x20href=\\\"/help\\\">help</a></p></div>\nSF:</body></html>\")%r(HTTPOptions,238,\"HTTP/1\\.0\\x20501\\x20Unsupported\\x20\nSF:method\\x20\\('OPTIONS'\\)\\r\\nServer:\\x20MidfieldCheckout/1\\.4\\x20Python/3\nSF:\\.11\\.18\\r\\nDate:\\x20Fri,\\x2006\\x20Nov\\x202026\\x2012:40:47\\x20GMT\\r\\nCo\nSF:nnection:\\x20close\\r\\nContent-Type:\\x20text/html;charset=utf-8\\r\\nConte\nSF:nt-Length:\\x20360\\r\\n\\r\\n<!DOCTYPE\\x20HTML>\\n<html\\x20lang=\\\"en\\\">\\n\\x2\nSF:0\\x20\\x20\\x20<head>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<meta\\x20charset=\\\nSF:\"utf-8\\\">\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<title>Error\\x20response</ti\nSF:tle>\\n\\x20\\x20\\x20\\x20</head>\\n\\x20\\x20\\x20\\x20<body>\\n\\x20\\x20\\x20\\x20\nSF:\\x20\\x20\\x20\\x20<h1>Error\\x20response</h1>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x2\nSF:0\\x20<p>Error\\x20code:\\x20501</p>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<p>M\nSF:essage:\\x20Unsupported\\x20method\\x20\\('OPTIONS'\\)\\.</p>\\n\\x20\\x20\\x20\\x\nSF:20\\x20\\x20\\x20\\x20<p>Error\\x20code\\x20explanation:\\x20501\\x20-\\x20Serve\nSF:r\\x20does\\x20not\\x20support\\x20this\\x20operation\\.</p>\\n\\x20\\x20\\x20\\x2\nSF:0</body>\\n</html>\\n\")%r(RTSPRequest,16C,\"<!DOCTYPE\\x20HTML>\\n<html\\x20l\nSF:ang=\\\"en\\\">\\n\\x20\\x20\\x20\\x20<head>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<m\nSF:eta\\x20charset=\\\"utf-8\\\">\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<title>Error\nSF:\\x20response</title>\\n\\x20\\x20\\x20\\x20</head>\\n\\x20\\x20\\x20\\x20<body>\\n\nSF:\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<h1>Error\\x20response</h1>\\n\\x20\\x20\\x2\nSF:0\\x20\\x20\\x20\\x20\\x20<p>Error\\x20code:\\x20400</p>\\n\\x20\\x20\\x20\\x20\\x20\nSF:\\x20\\x20\\x20<p>Message:\\x20Bad\\x20request\\x20version\\x20\\('RTSP/1\\.0'\\)\nSF:\\.</p>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<p>Error\\x20code\\x20explanation\nSF::\\x20400\\x20-\\x20Bad\\x20request\\x20syntax\\x20or\\x20unsupported\\x20metho\nSF:d\\.</p>\\n\\x20\\x20\\x20\\x20</body>\\n</html>\\n\");\nMAC Address: 76:04:B5:7F:4B:CD (Unknown)\n\nService detection performed. Please report any incorrect results at https://nmap.org/submit/ .\n# Nmap done at Fri Nov  6 18:12:14 2026 -- 1 IP address (1 host up) scanned in 94.69 seconds\n",
+   "stderr_tail": "",
+   "summary": "nmap: 1 open port(s): 8080",
+   "findings": [
+    {
+     "type": "open_port",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "evidence": "nmap -sV -sC reports tcp/8080 open"
+    }
+   ],
+   "provenance": "binary",
+   "meta": {}
+  },
+  {
+   "name": "http_probe",
+   "command": "probe http(s)://10.10.20.30",
+   "status": "ok",
+   "started_utc": "2026-11-06T12:42:14Z",
+   "duration_s": 0.0,
+   "exit_code": null,
+   "stdout_tail": "[80] unreached (ConnectionRefusedError)\n[443] tls: not inspectable (ConnectionRefusedError)\n[443] unreached (ConnectionRefusedError)\n[8080] HTTP 200 OK \u2014 Server:MidfieldCheckout/1.4 Python/3.11.18\n[8443] unreached (ConnectionRefusedError)",
+   "stderr_tail": "",
+   "summary": "http_probe: reached 1/4 port(s) on 10.10.20.30",
+   "findings": [
+    {
+     "type": "http_unreachable",
+     "host": "10.10.20.30",
+     "port": 80,
+     "evidence": "tcp/80 did not answer HTTP: ConnectionRefusedError"
+    },
+    {
+     "type": "tls_issue",
+     "host": "10.10.20.30",
+     "port": 443,
+     "issue": "tls_not_inspectable",
+     "evidence": "TLS probe failed: ConnectionRefusedError"
+    },
+    {
+     "type": "http_unreachable",
+     "host": "10.10.20.30",
+     "port": 443,
+     "evidence": "tcp/443 did not answer HTTP: ConnectionRefusedError"
+    },
+    {
+     "type": "http_service",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "status_code": 200,
+     "server": "MidfieldCheckout/1.4 Python/3.11.18",
+     "title": "Midfields Checkout",
+     "technologies": [
+      "Server:MidfieldCheckout/1.4 Python/3.11.18"
+     ],
+     "evidence": "HTTP 200 on tcp/8080; Server: MidfieldCheckout/1.4 Python/3.11.18"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "Strict-Transport-Security",
+     "evidence": "HSTS not sent"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "X-Content-Type-Options",
+     "evidence": "X-Content-Type-Options missing (MIME sniffing)"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "X-Frame-Options",
+     "evidence": "clickjacking protection missing"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "Content-Security-Policy",
+     "evidence": "CSP not deployed"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "Referrer-Policy",
+     "evidence": "Referrer-Policy not set"
+    },
+    {
+     "type": "http_unreachable",
+     "host": "10.10.20.30",
+     "port": 8443,
+     "evidence": "tcp/8443 did not answer HTTP: ConnectionRefusedError"
+    }
+   ],
+   "provenance": "python-analyzer",
+   "meta": {}
+  },
+  {
+   "name": "tcp_probe",
+   "command": "connect 10.10.20.30 [22, 445, 8000, 3000, 5000]",
+   "status": "ok",
+   "started_utc": "2026-11-06T12:42:14Z",
+   "duration_s": 0.0,
+   "exit_code": null,
+   "stdout_tail": "",
+   "stderr_tail": "",
+   "summary": "tcp_probe: 0 open of 5 attempted",
+   "findings": [],
+   "provenance": "python-analyzer",
+   "meta": {}
+  }
+ ]
+}

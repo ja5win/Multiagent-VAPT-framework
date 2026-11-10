@@ -1,0 +1,8 @@
+{
+  "source_type": "asset",
+  "business_unit": "engineering",
+  "asset_criticality": "low",
+  "compliance_scope": "none",
+  "authority_level": "informational",
+  "source_file": "midfields_assets_internal.txt"
+}

@@ -1,0 +1,49 @@
+REMEDIATION PLAYBOOK — WEB APPLICATION FINDING CLASSES
+
+SCOPE
+This playbook is the authoritative remediation text the report agent cites
+for web-application finding classes. Each finding class below maps to the
+Midfields secure-baseline requirements and to the PCI-DSS controls listed
+in midfields_pci_policy.
+
+SQL INJECTION (login, lookup, search classes)
+1. Replace every f-string / string-concatenated SQL statement with
+   parameterized queries (sqlite3 ?-placeholders or an ORM).
+2. Least-privilege DB account: application must not connect as an admin user.
+3. Return generic error pages; log driver details server-side only.
+   Raw driver errors must never reach the client.
+4. Add CI regression tests with tautology payloads (' OR '1'='1 --)
+   on every credential and lookup endpoint.
+PCI mapping: requirement 6.2.4 (injection prevention), 6.3.1 (vuln
+management), 6.4.3 (public-facing app protection).
+
+AUTHENTICATION / SESSION CONTROL WEAKNESS
+1. Server-side session store; authorisation decisions must never be taken
+   from a client-controlled cookie value (role=admin must be verified
+   server-side against the session record).
+2. Rate limiting and account-lockout on the login endpoint.
+3. Password storage: salted adaptive hash (argon2id/bcrypt).
+PCI mapping: requirement 8 (identity management).
+
+ADMIN DEBUG / EXPOSED PATH CLASSES (.git, /debug, backups)
+1. Remove debug endpoints from production builds; /debug env disclosure is
+   treated as a critical info leak since environment variables may carry
+   secrets.
+2. Deny access to .git, .bak, backup archives at the reverse-proxy layer.
+3. robots.txt must not enumerate sensitive paths for attackers: hide
+   sensitive paths from robots.txt and enforce whitelisting server-side.
+PCI mapping: requirement 2.2.2/2.2.5 (insecure service removal).
+
+TRANSPORT / SECURITY HEADERS
+1. HSTS with max-age>=31536000 behind TLS termination.
+2. Deploy CSP (script-src 'self'), X-Content-Type-Options: nosniff,
+   X-Frame-Options: DENY, Referrer-Policy: no-referrer.
+3. Internal lab TLS must use certs from the Midfields internal CA with
+   automated rotation; expired/impossible cert chains block go-live.
+
+IDOR / PREDICTABLE RESOURCE ENUMERATION (history/<id>)
+1. Server-side authorisation check on every object read (merchant id must
+   belong to the authenticated principal).
+2. Ids must not be sequential/predictable where feasible; enforce scoping
+   first, opaque ids second.
+PCI mapping: requirement 7 (restrict access by business need).

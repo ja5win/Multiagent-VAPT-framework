@@ -1,0 +1,20 @@
+ASSET 10.10.90.20 (MID-HR01 management-web address; HR-subnet address 10.10.30.20)
+
+Role: People-Ops records server (personnel and payroll SQL database)
+Business unit: hr (People Ops)
+Operating system: Windows Server 2019
+Owner: Head of People Ops
+Exposure: internal HR subnet; also reachable from the management VLAN
+Criticality: medium — personal data of all staff including payroll
+records; a compromise carries GDPR notification duties and reputational
+damage, though no direct revenue impact.
+
+Service surface: the payroll SQL service listens on tcp/1433 for
+payroll runs and reporting; Windows remote-admin sessions use RDP
+(tcp/3389) from the management VLAN. File-based HR exports are shared
+over SMB (tcp/445) inside the HR subnet. Patching follows the monthly
+Windows cycle; local backups exist with strict retention.
+
+Dependency note: payroll runs on a fixed calendar; an incident here
+delays salary disbursement but does not stop card transaction
+processing elsewhere in Midfields.

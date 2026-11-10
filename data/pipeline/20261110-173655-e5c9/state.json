@@ -1,0 +1,161 @@
+{
+ "session_id": "20261110-173655-e5c9",
+ "created_utc": "2026-11-10T12:06:55Z",
+ "company": "Midfields",
+ "target": "10.10.20.30:8080",
+ "scope_hosts": [
+  "10.10.20.30"
+ ],
+ "domain": "",
+ "operator": "vapt-op",
+ "stages": [
+  {
+   "n": 1,
+   "name": "RECON",
+   "status": "awaiting_review",
+   "runs": [
+    {
+     "started_utc": "2026-11-10T12:08:19Z",
+     "tool_results": [],
+     "summary": "RECON (deterministic fallback, local model unreachable): ran dns_probe, masscan_sweep, nmap_scan, http_probe; skipped nothing; 12 raw finding(s).",
+     "findings": [
+      {
+       "type": "dns_record",
+       "record_type": "A",
+       "value": "10.10.20.30",
+       "tool": "dns_probe"
+      },
+      {
+       "type": "open_port",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "evidence": "nmap -sV -sC reports tcp/8080 open",
+       "tool": "nmap_scan"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 80,
+       "evidence": "tcp/80 did not answer HTTP: ConnectionRefusedError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "tls_issue",
+       "host": "10.10.20.30",
+       "port": 443,
+       "issue": "tls_not_inspectable",
+       "evidence": "TLS probe failed: ConnectionRefusedError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 443,
+       "evidence": "tcp/443 did not answer HTTP: ConnectionRefusedError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_service",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "status_code": 200,
+       "server": "MidfieldCheckout/1.4 Python/3.11.18",
+       "title": "Midfields Checkout",
+       "technologies": [
+        "Server:MidfieldCheckout/1.4 Python/3.11.18"
+       ],
+       "evidence": "HTTP 200 on tcp/8080; Server: MidfieldCheckout/1.4 Python/3.11.18",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "Strict-Transport-Security",
+       "evidence": "HSTS not sent",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "X-Content-Type-Options",
+       "evidence": "X-Content-Type-Options missing (MIME sniffing)",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "X-Frame-Options",
+       "evidence": "clickjacking protection missing",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "Content-Security-Policy",
+       "evidence": "CSP not deployed",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "Referrer-Policy",
+       "evidence": "Referrer-Policy not set",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 8443,
+       "evidence": "tcp/8443 did not answer HTTP: ConnectionRefusedError",
+       "tool": "http_probe"
+      }
+     ],
+     "events": [],
+     "finished_utc": "2026-11-10T12:10:02Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261110-173655-e5c9/stage1_recon.json",
+     "driver": "fallback-deterministic"
+    }
+   ],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 2,
+   "name": "SCANNING",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 3,
+   "name": "PRIORITIZE",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 4,
+   "name": "EXPLOIT",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  },
+  {
+   "n": 5,
+   "name": "REPORT",
+   "status": "pending",
+   "runs": [],
+   "notes": "",
+   "approved_utc": null
+  }
+ ],
+ "kb_seeded": false
+}

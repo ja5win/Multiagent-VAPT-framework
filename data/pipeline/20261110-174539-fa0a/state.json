@@ -1,0 +1,292 @@
+{
+ "session_id": "20261110-174539-fa0a",
+ "created_utc": "2026-11-10T12:15:39Z",
+ "company": "Midfields",
+ "target": "10.10.20.30:8080",
+ "scope_hosts": [
+  "10.10.20.30"
+ ],
+ "domain": "",
+ "operator": "vapt-op",
+ "stages": [
+  {
+   "n": 1,
+   "name": "RECON",
+   "status": "approved",
+   "runs": [
+    {
+     "started_utc": "2026-11-10T12:15:41Z",
+     "tool_results": [],
+     "summary": "RECON (deterministic fallback, local model unreachable): ran dns_probe, masscan_sweep, nmap_scan, http_probe; skipped nothing; 12 raw finding(s).",
+     "findings": [
+      {
+       "type": "dns_record",
+       "record_type": "A",
+       "value": "10.10.20.30",
+       "tool": "dns_probe"
+      },
+      {
+       "type": "open_port",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "evidence": "nmap -sV -sC reports tcp/8080 open",
+       "tool": "nmap_scan"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 80,
+       "evidence": "tcp/80 did not answer HTTP: ConnectionRefusedError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "tls_issue",
+       "host": "10.10.20.30",
+       "port": 443,
+       "issue": "tls_not_inspectable",
+       "evidence": "TLS probe failed: ConnectionRefusedError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 443,
+       "evidence": "tcp/443 did not answer HTTP: ConnectionRefusedError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_service",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "status_code": 200,
+       "server": "MidfieldCheckout/1.4 Python/3.11.18",
+       "title": "Midfields Checkout",
+       "technologies": [
+        "Server:MidfieldCheckout/1.4 Python/3.11.18"
+       ],
+       "evidence": "HTTP 200 on tcp/8080; Server: MidfieldCheckout/1.4 Python/3.11.18",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "Strict-Transport-Security",
+       "evidence": "HSTS not sent",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "X-Content-Type-Options",
+       "evidence": "X-Content-Type-Options missing (MIME sniffing)",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "X-Frame-Options",
+       "evidence": "clickjacking protection missing",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "Content-Security-Policy",
+       "evidence": "CSP not deployed",
+       "tool": "http_probe"
+      },
+      {
+       "type": "missing_header",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "header": "Referrer-Policy",
+       "evidence": "Referrer-Policy not set",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 8443,
+       "evidence": "tcp/8443 did not answer HTTP: ConnectionRefusedError",
+       "tool": "http_probe"
+      }
+     ],
+     "events": [],
+     "finished_utc": "2026-11-10T12:17:15Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261110-174539-fa0a/stage1_recon.json",
+     "driver": "fallback-deterministic"
+    }
+   ],
+   "notes": "",
+   "approved_utc": "2026-11-10T12:17:40Z"
+  },
+  {
+   "n": 2,
+   "name": "SCANNING",
+   "status": "approved",
+   "runs": [
+    {
+     "started_utc": "2026-11-10T12:17:40Z",
+     "tool_results": [],
+     "summary": "SCANNING (deterministic fallback, local model unreachable): ran web_audit, nuclei_scan, nikto_scan; skipped nothing; 4 raw finding(s).",
+     "findings": [
+      {
+       "type": "web_form",
+       "source": "web_audit",
+       "detail": "<form method=\"POST\" action=\"/login\">",
+       "evidence": "form on http://10.10.20.30:8080/",
+       "tool": "web_audit"
+      },
+      {
+       "type": "auth_form",
+       "source": "web_audit",
+       "detail": "login/password field present",
+       "evidence": "password field on http://10.10.20.30:8080/",
+       "tool": "web_audit"
+      },
+      {
+       "type": "vuln",
+       "source": "web_audit",
+       "cvss_hint": 5.0,
+       "severity": "MEDIUM",
+       "detail": "/robots.txt: robots.txt present \u2014 map disallowed paths manually",
+       "evidence": "HTTP 200 on http://10.10.20.30:8080/robots.txt",
+       "tool": "web_audit"
+      },
+      {
+       "type": "vuln",
+       "source": "web_audit",
+       "cvss_hint": 9.8,
+       "severity": "CRITICAL",
+       "detail": "/.git/HEAD: exposed .git repository \u2014 critical info leak",
+       "evidence": "HTTP 200 on http://10.10.20.30:8080/.git/HEAD",
+       "tool": "web_audit"
+      }
+     ],
+     "events": [],
+     "finished_utc": "2026-11-10T12:17:51Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261110-174539-fa0a/stage2_scan.json",
+     "driver": "fallback-deterministic"
+    }
+   ],
+   "notes": "",
+   "approved_utc": "2026-11-10T12:17:58Z"
+  },
+  {
+   "n": 3,
+   "name": "PRIORITIZE",
+   "status": "approved",
+   "runs": [
+    {
+     "started_utc": "2026-11-10T12:17:58Z",
+     "tool_results": [],
+     "summary": "Prioritization (context-aware). Reachable, business-relevant paths first:\n1. [row PRI-4] /.git/HEAD: exposed .git repository \u2014 critical info leak \u2014 priority P3 - Moderate, risk 7.84, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\n2. [row PRI-1] <form method=\"POST\" action=\"/login\"> \u2014 priority P3 - Moderate, risk 4.0, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\n3. [row PRI-2] login/password field present \u2014 priority P3 - Moderate, risk 4.0, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\n4. [row PRI-3] /robots.txt: robots.txt present \u2014 map disallowed paths manually \u2014 priority P3 - Moderate, risk 4.0, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\nBlind CVSS-only order would have been: /.git/HEAD: exposed .git repository \u2014 cr, <form method=\"POST\" action=\"/login\">, login/password field present, /robots.txt: robots.txt present \u2014 map di.",
+     "findings": [],
+     "events": [],
+     "finished_utc": "2026-11-10T12:18:01Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261110-174539-fa0a/stage3_prioritize.json"
+    }
+   ],
+   "notes": "",
+   "approved_utc": "2026-11-10T12:18:08Z"
+  },
+  {
+   "n": 4,
+   "name": "EXPLOIT",
+   "status": "approved",
+   "runs": [
+    {
+     "started_utc": "2026-11-10T12:18:08Z",
+     "tool_results": [],
+     "summary": "EXPLOIT (deterministic fallback, local model unreachable): ran auth_bypass_probe, sqli_probe, sqlmap_check, ffuf_fuzz; skipped nothing; 9 raw finding(s).",
+     "findings": [
+      {
+       "type": "confirmed_vuln",
+       "source": "auth_bypass_probe",
+       "severity": "CRITICAL",
+       "cvss_hint": 9.8,
+       "path": "/login",
+       "evidence": "tautology payload authenticated (HTTP 302; Location: /)",
+       "tool": "auth_bypass_probe"
+      },
+      {
+       "type": "confirmed_vuln",
+       "source": "sqli_probe",
+       "severity": "HIGH",
+       "cvss_hint": 8.6,
+       "param": "merchant",
+       "path": "/lookup",
+       "signature": "unrecognized token",
+       "evidence": "SQL error signature ('unrecognized token\u2026') after benign single-quote probe on merchant at /lookup",
+       "tool": "sqli_probe"
+      },
+      {
+       "type": "web_path",
+       "path": ".git/HEAD",
+       "tool": "ffuf_fuzz"
+      },
+      {
+       "type": "web_path",
+       "path": "admin",
+       "tool": "ffuf_fuzz"
+      },
+      {
+       "type": "web_path",
+       "path": "debug",
+       "tool": "ffuf_fuzz"
+      },
+      {
+       "type": "web_path",
+       "path": "docs",
+       "tool": "ffuf_fuzz"
+      },
+      {
+       "type": "web_path",
+       "path": "help",
+       "tool": "ffuf_fuzz"
+      },
+      {
+       "type": "web_path",
+       "path": "history",
+       "tool": "ffuf_fuzz"
+      },
+      {
+       "type": "web_path",
+       "path": "robots.txt",
+       "tool": "ffuf_fuzz"
+      }
+     ],
+     "events": [],
+     "finished_utc": "2026-11-10T12:20:42Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261110-174539-fa0a/stage4_exploit.json",
+     "driver": "fallback-deterministic"
+    }
+   ],
+   "notes": "",
+   "approved_utc": "2026-11-10T12:21:25Z"
+  },
+  {
+   "n": 5,
+   "name": "REPORT",
+   "status": "awaiting_review",
+   "runs": [
+    {
+     "started_utc": "2026-11-10T12:21:25Z",
+     "tool_results": [],
+     "summary": "final report generated from pipeline artifacts + compliance retrieval",
+     "findings": [],
+     "events": [],
+     "finished_utc": "2026-11-10T12:21:25Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261110-174539-fa0a/stage5_report.json"
+    }
+   ],
+   "notes": "",
+   "approved_utc": null
+  }
+ ],
+ "kb_seeded": false
+}

@@ -1,0 +1,151 @@
+{
+ "tools": [
+  {
+   "name": "dns_probe",
+   "command": "resolve 10.10.20.30",
+   "status": "ok",
+   "started_utc": "2026-11-10T12:15:41Z",
+   "duration_s": 0.0,
+   "exit_code": null,
+   "stdout_tail": "10.10.20.30",
+   "stderr_tail": "",
+   "summary": "dns_probe: 10.10.20.30 resolves to 10.10.20.30",
+   "findings": [
+    {
+     "type": "dns_record",
+     "record_type": "A",
+     "value": "10.10.20.30"
+    }
+   ],
+   "provenance": "python-analyzer",
+   "meta": {}
+  },
+  {
+   "name": "masscan_sweep",
+   "command": "masscan 10.10.20.30 -p 21,22,25,53,80,110,123,135,139,143,443,445,993,995,1433,1723,3306,3389,5432,5900,6379,8080,8443,8888,9200,27017 --rate 2000",
+   "status": "error",
+   "started_utc": "2026-11-10T12:15:41Z",
+   "duration_s": 0.006,
+   "exit_code": 1,
+   "stdout_tail": "",
+   "stderr_tail": "[-] FAIL: permission denied\n    [hint] need to sudo or run as root or something\n[-] if:wlan0:init: failed\n",
+   "summary": "masscan: 0 open port(s) \u2014 masscan usually needs root; the targeted nmap pass covers the same range",
+   "findings": [],
+   "provenance": "binary",
+   "meta": {}
+  },
+  {
+   "name": "nmap_scan",
+   "command": "nmap -sV -sC -p 80,443,8080,8443 -oN - 10.10.20.30",
+   "status": "ok",
+   "started_utc": "2026-11-10T12:17:15Z",
+   "duration_s": 94.411,
+   "exit_code": 0,
+   "stdout_tail": "Error response</title>\n|     </head>\n|     <body>\n|     <h1>Error response</h1>\n|     <p>Error code: 501</p>\n|     <p>Message: Unsupported method ('OPTIONS').</p>\n|     <p>Error code explanation: 501 - Server does not support this operation.</p>\n|     </body>\n|     </html>\n|   RTSPRequest: \n|     <!DOCTYPE HTML>\n|     <html lang=\"en\">\n|     <head>\n|     <meta charset=\"utf-8\">\n|     <title>Error response</title>\n|     </head>\n|     <body>\n|     <h1>Error response</h1>\n|     <p>Error code: 400</p>\n|     <p>Message: Bad request version ('RTSP/1.0').</p>\n|     <p>Error code explanation: 400 - Bad request syntax or unsupported method.</p>\n|     </body>\n|_    </html>\n8443/tcp closed https-alt\n1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :\nSF-Port8080-TCP:V=7.98%I=7%D=11/10%Time=6AF30AF3%P=x86_64-pc-linux-gnu%r(G\nSF:etRequest,363,\"HTTP/1\\.0\\x20200\\x20OK\\r\\nServer:\\x20MidfieldCheckout/1\\\nSF:.4\\x20Python/3\\.11\\.18\\r\\nDate:\\x20Tue,\\x2010\\x20Nov\\x202026\\x2012:15:4\nSF:7\\x20GMT\\r\\nContent-Type:\\x20text/html;\\x20charset=utf-8\\r\\nContent-Len\nSF:gth:\\x20705\\r\\n\\r\\n<html><head><title>Midfields\\x20Checkout</title>\\n<s\nSF:tyle>body{font-family:sans-serif;margin:2rem;background:#f4f6f8}\\n\\.box\nSF:{background:#fff;border:1px\\x20solid\\x20#ccc;border-radius:8px;padding:\nSF:1rem;max-width:920px}\\nh1\\x20{\\x20color:#123\\x20}\\x20table{border-colla\nSF:pse:collapse}\\x20td,th{border:1px\\x20solid\\x20#999;padding:4px\\x2010px}\nSF:</style></head>\\n<body><h1>Midfields\\x20Checkout</h1>\\n<div\\x20class=\\\"\nSF:box\\\"><p>Employee\\x20payments\\x20portal\\x20\\(beta\\)\\.\\x20Sign\\x20in\\x20\nSF:to\\x20view\\x20transactions\\x20and\\x20run\\x20merchant\\x20lookups\\.</p>\\n\nSF:<form\\x20method=\\\"POST\\\"\\x20action=\\\"/login\\\">User:\\x20<input\\x20name=\\\nSF:\"username\\\">\\x20Password:\\x20<input\\x20type=\\\"password\\\"\\x20name=\\\"pass\nSF:word\\\">\\n<button>Login</button></form>\\n<p><a\\x20href=\\\"/lookup\\\">Payme\nSF:nts\\x20lookup</a>\\x20&middot;\\x20<a\\x20href=\\\"/help\\\">help</a></p></div\nSF:></body></html>\")%r(HTTPOptions,238,\"HTTP/1\\.0\\x20501\\x20Unsupported\\x2\nSF:0method\\x20\\('OPTIONS'\\)\\r\\nServer:\\x20MidfieldCheckout/1\\.4\\x20Python/\nSF:3\\.11\\.18\\r\\nDate:\\x20Tue,\\x2010\\x20Nov\\x202026\\x2012:15:47\\x20GMT\\r\\nC\nSF:onnection:\\x20close\\r\\nContent-Type:\\x20text/html;charset=utf-8\\r\\nCont\nSF:ent-Length:\\x20360\\r\\n\\r\\n<!DOCTYPE\\x20HTML>\\n<html\\x20lang=\\\"en\\\">\\n\\x\nSF:20\\x20\\x20\\x20<head>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<meta\\x20charset=\nSF:\\\"utf-8\\\">\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<title>Error\\x20response</t\nSF:itle>\\n\\x20\\x20\\x20\\x20</head>\\n\\x20\\x20\\x20\\x20<body>\\n\\x20\\x20\\x20\\x2\nSF:0\\x20\\x20\\x20\\x20<h1>Error\\x20response</h1>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x\nSF:20\\x20<p>Error\\x20code:\\x20501</p>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<p>\nSF:Message:\\x20Unsupported\\x20method\\x20\\('OPTIONS'\\)\\.</p>\\n\\x20\\x20\\x20\\\nSF:x20\\x20\\x20\\x20\\x20<p>Error\\x20code\\x20explanation:\\x20501\\x20-\\x20Serv\nSF:er\\x20does\\x20not\\x20support\\x20this\\x20operation\\.</p>\\n\\x20\\x20\\x20\\x\nSF:20</body>\\n</html>\\n\")%r(RTSPRequest,16C,\"<!DOCTYPE\\x20HTML>\\n<html\\x20\nSF:lang=\\\"en\\\">\\n\\x20\\x20\\x20\\x20<head>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<\nSF:meta\\x20charset=\\\"utf-8\\\">\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<title>Erro\nSF:r\\x20response</title>\\n\\x20\\x20\\x20\\x20</head>\\n\\x20\\x20\\x20\\x20<body>\\\nSF:n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<h1>Error\\x20response</h1>\\n\\x20\\x20\\x\nSF:20\\x20\\x20\\x20\\x20\\x20<p>Error\\x20code:\\x20400</p>\\n\\x20\\x20\\x20\\x20\\x2\nSF:0\\x20\\x20\\x20<p>Message:\\x20Bad\\x20request\\x20version\\x20\\('RTSP/1\\.0'\\\nSF:)\\.</p>\\n\\x20\\x20\\x20\\x20\\x20\\x20\\x20\\x20<p>Error\\x20code\\x20explanatio\nSF:n:\\x20400\\x20-\\x20Bad\\x20request\\x20syntax\\x20or\\x20unsupported\\x20meth\nSF:od\\.</p>\\n\\x20\\x20\\x20\\x20</body>\\n</html>\\n\");\nMAC Address: 96:91:60:46:67:91 (Unknown)\n\nService detection performed. Please report any incorrect results at https://nmap.org/submit/ .\n# Nmap done at Tue Nov 10 17:47:15 2026 -- 1 IP address (1 host up) scanned in 94.37 seconds\n",
+   "stderr_tail": "",
+   "summary": "nmap: 1 open port(s): 8080",
+   "findings": [
+    {
+     "type": "open_port",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "evidence": "nmap -sV -sC reports tcp/8080 open"
+    }
+   ],
+   "provenance": "binary",
+   "meta": {}
+  },
+  {
+   "name": "http_probe",
+   "command": "probe http(s)://10.10.20.30",
+   "status": "ok",
+   "started_utc": "2026-11-10T12:17:15Z",
+   "duration_s": 0.0,
+   "exit_code": null,
+   "stdout_tail": "[80] unreached (ConnectionRefusedError)\n[443] tls: not inspectable (ConnectionRefusedError)\n[443] unreached (ConnectionRefusedError)\n[8080] HTTP 200 OK \u2014 Server:MidfieldCheckout/1.4 Python/3.11.18\n[8443] unreached (ConnectionRefusedError)",
+   "stderr_tail": "",
+   "summary": "http_probe: reached 1/4 port(s) on 10.10.20.30",
+   "findings": [
+    {
+     "type": "http_unreachable",
+     "host": "10.10.20.30",
+     "port": 80,
+     "evidence": "tcp/80 did not answer HTTP: ConnectionRefusedError"
+    },
+    {
+     "type": "tls_issue",
+     "host": "10.10.20.30",
+     "port": 443,
+     "issue": "tls_not_inspectable",
+     "evidence": "TLS probe failed: ConnectionRefusedError"
+    },
+    {
+     "type": "http_unreachable",
+     "host": "10.10.20.30",
+     "port": 443,
+     "evidence": "tcp/443 did not answer HTTP: ConnectionRefusedError"
+    },
+    {
+     "type": "http_service",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "status_code": 200,
+     "server": "MidfieldCheckout/1.4 Python/3.11.18",
+     "title": "Midfields Checkout",
+     "technologies": [
+      "Server:MidfieldCheckout/1.4 Python/3.11.18"
+     ],
+     "evidence": "HTTP 200 on tcp/8080; Server: MidfieldCheckout/1.4 Python/3.11.18"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "Strict-Transport-Security",
+     "evidence": "HSTS not sent"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "X-Content-Type-Options",
+     "evidence": "X-Content-Type-Options missing (MIME sniffing)"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "X-Frame-Options",
+     "evidence": "clickjacking protection missing"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "Content-Security-Policy",
+     "evidence": "CSP not deployed"
+    },
+    {
+     "type": "missing_header",
+     "host": "10.10.20.30",
+     "port": 8080,
+     "header": "Referrer-Policy",
+     "evidence": "Referrer-Policy not set"
+    },
+    {
+     "type": "http_unreachable",
+     "host": "10.10.20.30",
+     "port": 8443,
+     "evidence": "tcp/8443 did not answer HTTP: ConnectionRefusedError"
+    }
+   ],
+   "provenance": "python-analyzer",
+   "meta": {}
+  }
+ ],
+ "driver": "fallback-deterministic",
+ "summary": "RECON (deterministic fallback, local model unreachable): ran dns_probe, masscan_sweep, nmap_scan, http_probe; skipped nothing; 12 raw finding(s).",
+ "open_ports": [
+  8080
+ ]
+}

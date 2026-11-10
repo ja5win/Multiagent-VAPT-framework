@@ -1,0 +1,49 @@
+{
+  "generated_utc": "2026-11-06T06:20:14.120749+00:00",
+  "targets": [
+    "10.10.10.5",
+    "10.10.20.10",
+    "10.10.30.20"
+  ],
+  "probe": false,
+  "ground_truth_file": "results/ground_truth_midfields.json",
+  "arms": [
+    "aware",
+    "blind"
+  ],
+  "metrics": {
+    "A1": 1.0,
+    "A2": 1.0,
+    "A3": 1.0,
+    "A4": 1.0,
+    "A5": 574.269,
+    "B1": 0.45,
+    "B2": 1.0,
+    "B3": 1.0,
+    "B4": 0.667,
+    "B5": 3.67,
+    "C1": null,
+    "C2": null,
+    "C3": null,
+    "C4": null,
+    "C5": null,
+    "C6": 0,
+    "C7": 0,
+    "D1": null,
+    "D2": null,
+    "D3": null,
+    "D4": null,
+    "E1": null,
+    "E2": null,
+    "E3": null,
+    "E4": null,
+    "E5": null,
+    "R1": 0.667,
+    "R2": 0.167,
+    "R3": 1.667,
+    "R4": null,
+    "R5": null,
+    "R6": null
+  },
+  "audit": null
+}

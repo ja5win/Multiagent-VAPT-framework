@@ -1,0 +1,344 @@
+{
+ "retrieval": {
+  "asset": [
+   {
+    "source": "midfields_assets_internal.txt",
+    "type": "asset",
+    "text": "ASSET 10.10.20.10 (MID-WIKI01)\n\nRole: Internal wiki (Confluence documentation service)\nBusiness unit: engineering\nOperating system: Debian 12\nOwner: Head of Engineering\nExposure: internal network only\nCriticality: low \u2014 documentation and runbook storage; all content is\nversion-controlled and reproducible, so an outage does not block revenue\nor regulated operations.\n\nService surface: the wiki serve"
+   },
+   {
+    "source": "midfields_profile.txt",
+    "type": "policy",
+    "text": "Midfields \u2014 Company Profile (organizational context snapshot)\n\nMidfields is a FinTech company operating a consumer payments platform,\nmerchant acquiring services and B2B payout processing for its clients.\nThe company serves retail merchants and marketplaces and processes card\npayments around the clock.\n\nBusiness units owning the technical estate:\n- finance / Payments Ops: owns revenue-facing trans"
+   },
+   {
+    "source": "midfields_payapp_asset.txt",
+    "type": "asset",
+    "text": "BUSINESS CONTEXT\n- Business unit: acquiring & settlement (finance).\n- Criticality: HIGH \u2014 the gateway references live card-account routing\n  metadata in production; a compromise of admin functions would allow\n  settlement rerouting and card metadata exfiltration.\n- Compliance scope: PCI-DSS. GDPR obligations apply to the settlement\n  metadata stored in the backing database.\n- Trust boundaries: rea"
+   },
+   {
+    "source": "midfields_assets_payments.txt",
+    "type": "asset",
+    "text": "ASSET 10.10.10.5 (MID-PAY01)\n\nRole: Payments gateway (card transaction processing, merchant acquiring)\nBusiness unit: finance (Payments Ops)\nOperating system: Ubuntu 24.04 LTS\nOwner: Head of Payments Ops\nExposure: internet-facing via the DMZ load balancer only\nCriticality: high \u2014 an outage directly blocks card transactions and\nmerchant service delivery; a PCI-DSS breach would trigger card network\n"
+   }
+  ],
+  "policy": [
+   {
+    "source": "midfields_profile.txt",
+    "type": "policy",
+    "text": "Regulation: card payments fall under PCI-DSS; personnel and payroll\nrecords fall under GDPR. Compliance findings on these estates are\nmandatory to remediate within their published SLAs.\n\nTest estates (this lab): the internal segments host MID-PAY01 (payments\ngateway), MID-WIKI01 (internal wiki) and MID-HR01 (records server).\nQuarterly security reviews are performed from the management VLAN."
+   },
+   {
+    "source": "midfields_gdpr_policy.txt",
+    "type": "policy",
+    "text": "People-Ops Records Protection Policy \u2014 Midfields (GDPR)\n\nScope: applies to People Ops systems handling personal data, including\nthe records server 10.10.90.20 (MID-HR01) with its payroll and personnel records.\n\nCompliance: personal and payroll data processing falls under GDPR.\nAccess is role-restricted to People Ops and mandated third-party\nprocessors; remote administration is limited to the manag"
+   },
+   {
+    "source": "midfields_payapp_asset.txt",
+    "type": "asset",
+    "text": "BUSINESS CONTEXT\n- Business unit: acquiring & settlement (finance).\n- Criticality: HIGH \u2014 the gateway references live card-account routing\n  metadata in production; a compromise of admin functions would allow\n  settlement rerouting and card metadata exfiltration.\n- Compliance scope: PCI-DSS. GDPR obligations apply to the settlement\n  metadata stored in the backing database.\n- Trust boundaries: rea"
+   },
+   {
+    "source": "midfields_pci_policy.txt",
+    "type": "policy",
+    "text": "Payments Card Systems Policy \u2014 Finance Department (Midfields)\n\nScope: this policy applies to every system that stores, processes or\ntransmits cardholder data, including the payments asset 10.10.10.5,\nmerchant settlement services and supporting middleware in the payments\nnetwork.\n\nCompliance: card payments operate under PCI-DSS. The cardholder data\nenvironment must be segmented from all other netwo"
+   }
+  ],
+  "topology": [
+   {
+    "source": "midfields_topology.txt",
+    "type": "topology",
+    "text": "Network topology and firewall policy \u2014 Midfields\n\nSegments: the payments network is 10.10.10.0/24, the general internal\nsegments are 10.10.20.0/24 (engineering estate) and 10.10.30.0/24 (HR\nsubnet), and the management VLAN is 10.10.90.0/24. A DMZ sits at\n192.168.10.0/24.\n\nFirewall rules:\n- MFW-014: traffic from internal segments toward the payments asset\n  10.10.10.5 is denied by rule MFW-014; onl"
+   },
+   {
+    "source": "midfields_topology.txt",
+    "type": "topology",
+    "text": "Egress: direct internet egress is blocked for the payments network and\nthe HR subnet; internal clients proxy their web traffic for logging.\n\nImplication for testing: any exploit path against 10.10.10.5 must\noriginate from the DMZ; the management VLAN is the reference vantage\nfor estate test activity."
+   },
+   {
+    "source": "midfields_assets_payments.txt",
+    "type": "asset",
+    "text": "ASSET 10.10.10.5 (MID-PAY01)\n\nRole: Payments gateway (card transaction processing, merchant acquiring)\nBusiness unit: finance (Payments Ops)\nOperating system: Ubuntu 24.04 LTS\nOwner: Head of Payments Ops\nExposure: internet-facing via the DMZ load balancer only\nCriticality: high \u2014 an outage directly blocks card transactions and\nmerchant service delivery; a PCI-DSS breach would trigger card network\n"
+   },
+   {
+    "source": "midfields_assets_people.txt",
+    "type": "asset",
+    "text": "ASSET 10.10.90.20 (MID-HR01 management-web address; HR-subnet address 10.10.30.20)\n\nRole: People-Ops records server (personnel and payroll SQL database)\nBusiness unit: hr (People Ops)\nOperating system: Windows Server 2019\nOwner: Head of People Ops\nExposure: internal HR subnet; also reachable from the management VLAN\nCriticality: medium \u2014 personal data of all staff including payroll\nrecords; a comp"
+   }
+  ]
+ },
+ "graph": {
+  "nodes": 2,
+  "edges": 1,
+  "shortest_paths_from_vantage": {
+   "10.10.20.30:8080:8080": [
+    "operator-vantage",
+    "10.10.20.30:8080:8080"
+   ]
+  }
+ },
+ "epss": {},
+ "blind_ranking": [
+  {
+   "type": "vuln",
+   "source": "web_audit",
+   "cvss_hint": 9.8,
+   "severity": "CRITICAL",
+   "detail": "/.git/HEAD: exposed .git repository \u2014 critical info leak",
+   "evidence": "HTTP 200 on http://10.10.20.30:8080/.git/HEAD",
+   "tool": "web_audit"
+  },
+  {
+   "type": "web_form",
+   "source": "web_audit",
+   "detail": "<form method=\"POST\" action=\"/login\">",
+   "evidence": "form on http://10.10.20.30:8080/",
+   "tool": "web_audit"
+  },
+  {
+   "type": "auth_form",
+   "source": "web_audit",
+   "detail": "login/password field present",
+   "evidence": "password field on http://10.10.20.30:8080/",
+   "tool": "web_audit"
+  },
+  {
+   "type": "vuln",
+   "source": "web_audit",
+   "cvss_hint": 5.0,
+   "severity": "MEDIUM",
+   "detail": "/robots.txt: robots.txt present \u2014 map disallowed paths manually",
+   "evidence": "HTTP 200 on http://10.10.20.30:8080/robots.txt",
+   "tool": "web_audit"
+  }
+ ],
+ "aware_ranking": [
+  {
+   "id": "PRI-4",
+   "cve": "",
+   "title": "/.git/HEAD: exposed .git repository \u2014 critical info leak",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 9.8,
+   "severity": "CRITICAL",
+   "description": "/.git/HEAD: exposed .git repository \u2014 critical info leak",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 7.84,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  },
+  {
+   "id": "PRI-1",
+   "cve": "",
+   "title": "<form method=\"POST\" action=\"/login\">",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 5.0,
+   "severity": "",
+   "description": "<form method=\"POST\" action=\"/login\">",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 4.0,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  },
+  {
+   "id": "PRI-2",
+   "cve": "",
+   "title": "login/password field present",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 5.0,
+   "severity": "",
+   "description": "login/password field present",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 4.0,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  },
+  {
+   "id": "PRI-3",
+   "cve": "",
+   "title": "/robots.txt: robots.txt present \u2014 map disallowed paths manually",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 5.0,
+   "severity": "MEDIUM",
+   "description": "/robots.txt: robots.txt present \u2014 map disallowed paths manually",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 4.0,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  }
+ ],
+ "context_rows": [
+  {
+   "id": "PRI-1",
+   "cve": "",
+   "title": "<form method=\"POST\" action=\"/login\">",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 5.0,
+   "severity": "",
+   "description": "<form method=\"POST\" action=\"/login\">",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 4.0,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  },
+  {
+   "id": "PRI-2",
+   "cve": "",
+   "title": "login/password field present",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 5.0,
+   "severity": "",
+   "description": "login/password field present",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 4.0,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  },
+  {
+   "id": "PRI-3",
+   "cve": "",
+   "title": "/robots.txt: robots.txt present \u2014 map disallowed paths manually",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 5.0,
+   "severity": "MEDIUM",
+   "description": "/robots.txt: robots.txt present \u2014 map disallowed paths manually",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 4.0,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  },
+  {
+   "id": "PRI-4",
+   "cve": "",
+   "title": "/.git/HEAD: exposed .git repository \u2014 critical info leak",
+   "target": "10.10.20.30:8080",
+   "port": 0,
+   "service": "",
+   "cvss_score": 9.8,
+   "severity": "CRITICAL",
+   "description": "/.git/HEAD: exposed .git repository \u2014 critical info leak",
+   "assumed_origin": "management VLAN",
+   "adjusted_priority": "P3 - Moderate",
+   "context_risk": 7.84,
+   "sla_days": 90,
+   "citations": [
+    "midfields_assets_internal.txt",
+    "midfields_assets_payments.txt",
+    "midfields_assets_people.txt",
+    "midfields_gdpr_policy.txt",
+    "midfields_payapp_asset.txt",
+    "midfields_pci_policy.txt",
+    "midfields_remediation_playbook.txt",
+    "midfields_topology.txt"
+   ],
+   "dead_end": false,
+   "business_impact": "low (convenience service / minimal operational impact)",
+   "epss": null
+  }
+ ],
+ "summary": "Prioritization (context-aware). Reachable, business-relevant paths first:\n1. [row PRI-4] /.git/HEAD: exposed .git repository \u2014 critical info leak \u2014 priority P3 - Moderate, risk 7.84, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\n2. [row PRI-1] <form method=\"POST\" action=\"/login\"> \u2014 priority P3 - Moderate, risk 4.0, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\n3. [row PRI-2] login/password field present \u2014 priority P3 - Moderate, risk 4.0, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\n4. [row PRI-3] /robots.txt: robots.txt present \u2014 map disallowed paths manually \u2014 priority P3 - Moderate, risk 4.0, SLA 90d cited from midfields_assets_internal.txt, midfields_assets_payments.txt, midfields_assets_people.txt, midfields_gdpr_policy.txt, midfields_payapp_asset.txt, midfields_pci_policy.txt, midfields_remediation_playbook.txt, midfields_topology.txt\nBlind CVSS-only order would have been: /.git/HEAD: exposed .git repository \u2014 cr, <form method=\"POST\" action=\"/login\">, login/password field present, /robots.txt: robots.txt present \u2014 map di."
+}
