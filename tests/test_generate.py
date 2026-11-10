@@ -111,7 +111,7 @@ class TestAnswerWithContext:
                     "used_fallback", "model"):
             assert key in result
         # The prompt must embed the real retrieved context, not an empty block.
-        assert "payment_policy.txt" in capture["prompt"]
+        assert "midfields_pci_policy.txt" in capture["prompt"]
         assert "Question:" in capture["prompt"]
         assert "No organizational context" not in result["context_block"]
 
@@ -120,7 +120,7 @@ class TestAnswerWithContext:
         result = answer_with_context("payment compliance", top_k=2)
         assert len(result["sources"]) == 2
         src = result["sources"][0]
-        assert src["source_file"] == "payment_policy.txt"
+        assert src["source_file"] == "midfields_pci_policy.txt"
         assert src["compliance_scope"] == "PCI-DSS"
         assert isinstance(src["distance"], float)
         assert src["filtered_fallback"] is False
@@ -131,9 +131,9 @@ class TestAnswerWithContext:
         answer_with_context("firewall DMZ restrictions",
                             filters={"source_type": "topology"})
         prompt = capture["prompt"]
-        assert "network_topology.txt" in prompt
-        assert "FW-014" in prompt
-        assert "payment_policy.txt" not in prompt  # filter actually constrained context
+        assert "midfields_topology.txt" in prompt
+        assert "MFW-014" in prompt
+        assert "midfields_pci_policy.txt" not in prompt  # filter actually constrained context
 
     def test_filtered_fallback_flag_propagates(self, indexed, monkeypatch):
         capture: dict = {}

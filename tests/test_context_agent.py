@@ -40,16 +40,17 @@ class TestOrgContextAgent:
 
     def test_dead_end_detection_fw014(self):
         agent = OrgContextAgent()
-        # Port 8080 on 10.0.1.5 should be flagged as dead end due to FW-014
+        # Port 8080 on a pay-network target should be flagged as dead end
+        # based on the documented default-denial rule (MFW-014).
         finding = {
             "id": "TEST-DEAD",
-            "target": "10.0.1.5",
+            "target": "10.10.10.5",
             "port": 8080,
             "assumed_origin": "Internal segment",
         }
         is_dead_end, reason = agent.analyze_reachability(finding, [])
         assert is_dead_end is True
-        assert "FW-014" in reason
+        assert "MFW-014" in reason
 
     def test_reachable_path_payment_443(self):
         agent = OrgContextAgent()

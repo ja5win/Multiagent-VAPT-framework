@@ -1,0 +1,16 @@
+# Keep the agent-image build context lean (the pentest image installs deps
+# from requirements.txt itself; everything else is bind-mounted at runtime).
+.venv
+.git
+.github
+data/chroma_db
+data/intel
+data/scope
+data/simulated_vulns.json
+results
+reports
+lab
+__pycache__
+**/__pycache__
+*.pdf
+*.html

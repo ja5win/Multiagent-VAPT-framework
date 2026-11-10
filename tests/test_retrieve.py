@@ -146,7 +146,7 @@ class TestFormatContextForPrompt:
         block = format_context_for_prompt(results)
         assert block.startswith("[ORG CONTEXT]")
         assert block.rstrip().endswith("[END ORG CONTEXT]")
-        assert "Source: payment_policy.txt | Type: policy | Criticality: high" in block
+        assert "Source: midfields_pci_policy.txt | Type: policy | Criticality: high" in block
         assert "Authority: mandatory | Compliance: PCI-DSS" in block
 
     def test_chunk_text_included(self, indexed):

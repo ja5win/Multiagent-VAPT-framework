@@ -145,6 +145,16 @@ class TestIngestAll:
 
         chunks = ingest_all(RAW_DIR)
         files = {c["source_file"] for c in chunks}
-        assert files == {"payment_policy.txt", "asset_inventory.txt", "network_topology.txt"}
+        assert files == {
+            "midfields_profile.txt",
+            "midfields_assets_payments.txt",
+            "midfields_assets_internal.txt",
+            "midfields_assets_people.txt",
+            "midfields_topology.txt",
+            "midfields_pci_policy.txt",
+            "midfields_gdpr_policy.txt",
+            "midfields_payapp_asset.txt",
+            "midfields_remediation_playbook.txt",
+        }
         assert all(c["chunk_text"] for c in chunks)
         assert all("chunk_id" in c and "chunk_index" in c for c in chunks)

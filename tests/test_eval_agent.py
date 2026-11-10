@@ -337,11 +337,13 @@ class TestGroundTruthFidelity:
     def test_real_testbed_profile_loads_and_audits(self):
         from pathlib import Path
         from org_rag_phase1.config import PROJECT_ROOT
-        gt_path = Path(__file__).resolve().parent.parent / "results" / "ground_truth_testbed.json"
+        gt_path = Path(__file__).resolve().parent.parent / "results" / "ground_truth_midfields.json"
         assert gt_path.is_file(), f"starter profile missing: {gt_path}"
         profiles = load_ground_truth(gt_path)
         assert profiles, "starter ground-truth profile should ship with the repo"
-        report = _audit([_snap()], gt_map=profiles)
+        # MID-HR01 has both an expert plan and listening ports in the profile,
+        # so both Q6 checks are measurable (n/a-free) for this snapshot.
+        report = _audit([_snap(target="10.10.90.20")], gt_map=profiles)
         assert report.metrics["Q6"] is not None
 
 
@@ -471,12 +473,16 @@ def indexed_audit(tmp_path_factory, embedder):
 class TestEndToEnd:
     """Audit real snapshots from the real agents — offline, no probes."""
 
+    # Live-RAG targets must exist in the Midfields corpus for the aware arm
+    # to actually consume organizational knowledge (Q8).
+    REAL_TARGET = "10.10.90.20"
+
     def test_audits_both_arms_from_real_agents(self, indexed_audit):
-        aware_agent = ReconAgent(targets=[TARGET], context_enabled=True)
-        blind_agent = ReconAgent(targets=[TARGET], context_enabled=False)
+        aware_agent = ReconAgent(targets=[self.REAL_TARGET], context_enabled=True)
+        blind_agent = ReconAgent(targets=[self.REAL_TARGET], context_enabled=False)
         snapshots = [
-            snapshot_target(aware_agent, TARGET, probe=False),
-            snapshot_target(blind_agent, TARGET, probe=False),
+            snapshot_target(aware_agent, self.REAL_TARGET, probe=False),
+            snapshot_target(blind_agent, self.REAL_TARGET, probe=False),
         ]
         evaluator = ReconEvalAgent()
         report = evaluator.audit(
@@ -493,11 +499,11 @@ class TestEndToEnd:
 
     def test_audit_reproduces_the_ablation_signal(self, indexed_audit):
         """The control arm must score strictly lower: it consumes no knowledge (Q8)."""
-        aware_agent = ReconAgent(targets=[TARGET], context_enabled=True)
-        blind_agent = ReconAgent(targets=[TARGET], context_enabled=False)
+        aware_agent = ReconAgent(targets=[self.REAL_TARGET], context_enabled=True)
+        blind_agent = ReconAgent(targets=[self.REAL_TARGET], context_enabled=False)
         snapshots = [
-            snapshot_target(aware_agent, TARGET, probe=False),
-            snapshot_target(blind_agent, TARGET, probe=False),
+            snapshot_target(aware_agent, self.REAL_TARGET, probe=False),
+            snapshot_target(blind_agent, self.REAL_TARGET, probe=False),
         ]
         report = ReconEvalAgent().audit(snapshots)
         aware, blind = report.by_arm[ARM_AWARE], report.by_arm[ARM_BLIND]

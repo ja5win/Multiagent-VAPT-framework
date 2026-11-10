@@ -25,3 +25,19 @@ reports/
 # OS noise
 .DS_Store
 
+# Secrets
+.env
+*.key
+*.pem
+config/secrets.*
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Scan output / reports / logs
+reports/
+output/
+*.log
+*.pcap

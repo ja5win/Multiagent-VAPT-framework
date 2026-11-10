@@ -46,22 +46,22 @@ def synthetic_queries():
     """Hand-written queries that must pass against the sample corpus."""
     return [
         {
-            "query": "What are the compliance requirements for payment systems?",
+            "query": "What are the compliance requirements for card payment systems?",
             "filters": None,
-            "expected_source_files": ["payment_policy.txt"],
+            "expected_source_files": ["midfields_pci_policy.txt"],
             "expected_keywords": ["PCI-DSS", "cardholder"],
         },
         {
-            "query": "Business criticality of asset 10.0.1.5",
+            "query": "Business criticality of asset 10.10.10.5",
             "filters": {"source_type": "asset"},
-            "expected_source_files": ["asset_inventory.txt"],
-            "expected_keywords": ["payment gateway"],
+            "expected_source_files": ["midfields_assets_payments.txt"],
+            "expected_keywords": ["payments gateway", "high"],
         },
         {
-            "query": "Firewall restrictions on DMZ access",
+            "query": "Firewall rules restricting DMZ access",
             "filters": {"source_type": "topology"},
-            "expected_source_files": ["network_topology.txt"],
-            "expected_keywords": ["DMZ", "FW-014"],
+            "expected_source_files": ["midfields_topology.txt"],
+            "expected_keywords": ["DMZ", "MFW-014"],
         },
     ]
 
@@ -109,7 +109,7 @@ class TestRunValidation:
     def test_hit_rates_are_averages(self, indexed):
         queries = [
             {"query": "payment compliance", "filters": None,
-             "expected_source_files": ["payment_policy.txt"],
+             "expected_source_files": ["midfields_pci_policy.txt"],
              "expected_keywords": ["PCI-DSS"]},
             {"query": "payment compliance", "filters": None,
              "expected_source_files": ["definitely_absent.txt"],

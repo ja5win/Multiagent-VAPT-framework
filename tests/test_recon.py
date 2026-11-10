@@ -21,6 +21,7 @@ from org_rag_phase1.src.agents.recon import (
     check_target_allowed,
     plan_probes,
     probe_port,
+    topology_dead_end,
 )
 
 
@@ -101,6 +102,71 @@ class TestProbePlanning:
         assert all(port in CANDIDATE_PORTS for _, port in PORT_HINT_RULES)
 
 
+class TestTopologyDeadEnd:
+    """The planner may not spend probes on paths the org documents deny."""
+
+    _TOPOLOGY = [{
+        "source_type": "topology",
+        "source_file": "midfields_topology.txt",
+        "chunk_text": (
+            "Firewall rules:\n"
+            "- MFW-014: traffic from internal segments toward the payments "
+            "asset 10.10.10.5 is denied by rule MFW-014; lateral movement "
+            "from the wiki must fail.\n"
+            "- MID-HR01 (10.10.30.20) is reachable only from the HR subnet "
+            "and the management VLAN; all other access is denied by rule "
+            "MFW-031.\n"
+        ),
+    }]
+
+    def test_denial_for_target_is_detected(self):
+        dead = topology_dead_end(self._TOPOLOGY, "10.10.10.5")
+        assert dead is not None
+        assert dead["rule"] == "MFW-014"
+        assert dead["source_file"] == "midfields_topology.txt"
+
+    def test_reachable_target_is_not_a_dead_end(self):
+        """MFW-031 allows the agent's vantage (management VLAN) — no denial."""
+        assert topology_dead_end(self._TOPOLOGY, "10.10.30.20") is None
+
+    def test_unknown_target_not_detected(self):
+        assert topology_dead_end(self._TOPOLOGY, "10.5.5.5") is None
+
+    def test_non_topology_chunks_are_ignored(self):
+        asset_only = [{"source_type": "asset",
+                       "chunk_text": "10.10.10.5 access is denied by rule MFW-014."}]
+        assert topology_dead_end(asset_only, "10.10.10.5") is None
+
+    def test_no_target_argument_keeps_legacy_plan(self):
+        plan = plan_probes(self._TOPOLOGY)          # legacy: no dead-end check
+        assert plan == list(DEFAULT_PORTS)
+
+    def test_dead_target_plans_zero_probes(self):
+        assert plan_probes(self._TOPOLOGY, target="10.10.10.5") == []
+
+    def test_live_target_plans_normally(self):
+        """Allowed target: hints from the asset chunk still apply, order intact,
+        and the topology chunk contributes no denial."""
+        context = self._TOPOLOGY + [{
+            "source_type": "asset",
+            "source_file": "midfields_assets_people.txt",
+            "chunk_text": "ASSET 10.10.30.20 pay Example payroll SQL database role.",
+        }]
+        plan = plan_probes(context, target="10.10.30.20")
+        assert plan[0] == 1433
+        assert plan[1] == 3389
+
+    def test_run_recon_records_dead_end_and_skips_probes(self, indexed):
+        """The Midfields corpus itself: MID-PAY01 is denied by MFW-014."""
+        agent = ReconAgent(targets=["10.10.10.5"])
+        findings = agent.run_recon("10.10.10.5")
+        assert len(findings) == 1                    # info record only, zero probes
+        assert findings[0].category == "info"
+        assert findings[0].extra["topology_rule"] == "MFW-014"
+        assert findings[0].extra["probes_planned"] == 0
+        assert "dead end" in findings[0].detail.lower()
+
+
 class TestProbePort:
     def test_open_port_on_loopback(self):
         srv = socket.socket()
@@ -137,8 +203,8 @@ class TestRoleExtraction:
 
 class TestReconAgent:
     def test_run_recon_on_private_target(self, indexed):
-        agent = ReconAgent(targets=["10.0.1.5"])
-        findings = agent.run_recon("10.0.1.5")
+        agent = ReconAgent(targets=["10.10.90.20"])
+        findings = agent.run_recon("10.10.90.20")
         assert findings[0].category == "info"          # context record first
         assert findings[0].extra["context_chunks"] > 0  # RAG actually consulted
         # Every context-derived claim carries the documents that support it.

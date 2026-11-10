@@ -181,34 +181,49 @@ for R2–R4. Determinism (R6) is asserted, not averaged.
 
 ---
 
-## Current baseline (testbed, documented honestly)
+## Current baseline (Midfields lab, plan-only run 2026-11-06)
 
-The sample testbed (15 targets across 3 subnets) has **no live hosts**,
-so:
+The evaluation world is the fictional fintech org **Midfields**
+(`data/raw/midfields_*.txt` + `results/ground_truth_midfields.json`), brought
+to life by the Docker lab in `lab/` (payments gateway 10.10.10.5, wiki
+10.10.20.10, People-Ops SQL host 10.10.90.20 (mgmt addr), physical firewall segmentation
+via docker inter-network isolation). From the pentest-workstation vantage,
+MID-PAY01 is a documented dead end (firewall rule MFW-014), so the topology
+planner (`topology_dead_end`) refuses to plan probes for it and records an
+auditable `info` finding instead.
 
-| Metric | Current value | Meaning |
+Plan-only ablation (`scripts/eval_recon.py --ground-truth
+results/ground_truth_midfields.json`, results/recon_eval_20261106_115014.json):
+
+| Metric | Value | Meaning |
 |---|---|---|
-| A1 Context hit rate | 0.95 | RAG returns context for 14/15 targets |
-| A2 Correct-source rate | 0.90 | asset/topology/policy chunks retrieved per target |
-| A4 Role correctness | 0.87 | roles extracted correctly (some verbose descriptions) |
-| C1 Probe coverage | 0.92 | all planned probes executed |
-| C2 Port-state accuracy | trivially 0.98 | all ports truly closed → "filtered" is correct |
-| E1 Publish success | 0.95 | both live runs published + indexed |
-| E2 Intel retrievability | 0.90 | intel chunks retrieved top-3 for the standard query |
-| R6 Consistency | 1.0 | deterministic ids → same plan on rerun |
+| A1 Context hit rate | 1.000 | RAG returns context for 3/3 lab targets |
+| A2 Correct-source rate | 1.000 | asset / topology / policy all cited |
+| A3 Context precision | 1.000 | every context chunk mentions the target (deep retrieval + target filter) |
+| A4 Role correctness | 1.000 | roles extracted from the target's own asset doc |
+| B1 Plan precision | 0.450 | hinted ports are relevant; leftovers are documented hygiene defaults |
+| B2 Plan recall | 1.000 vs 0.833 blind | aware arm plans every expert port |
+| B3 Order correlation | 1.000 | hinted ports come first, like the expert plan |
+| R2 Plan recall delta | +0.167 | context adds 1433 to the HR plan where the blind arm misses it |
+| R3 Wasted probes delta | +1.667 | blind arm wastes 5 probes on MID-PAY01; aware arm plans zero |
+| R6 plan-round consistency | 0 | plan-only mode emits no probe round |
 
-These prove the *pipeline* works. They do **not** yet prove the *agent is
-useful* — that needs the ground-truth lab below.
-To turn trivial baselines into real measurements, stand up a small local lab:
+Probe-mode metrics (live `./lab/up.sh` + `--probe --publish` run 2026-11-06,
+`results/recon_eval_20261106_070048.json`, audit
+`results/recon_audit_20261106_070125.json`):
 
-1. 3–5 containers/VMs matching the sample inventory (payment gateway w/ 443,
-   wiki w/ 80, HR DB w/ closed ports) — e.g. Docker on a private bridge network.
-2. Freeze a **ground-truth profile** per host: listening ports, OS, role,
-   reachability matrix (which source→target pairs are allowed).
-3. Freeze an **expert probe plan** per host (what a pentester would check first,
-   given the same org documents).
-4. Re-run: C2–C4, B1–B3, R1–R5 become measurable; publish `results/recon_eval_<date>.json`
-   with per-run metrics so the ablation study can aggregate them.
+| Metric | Value | Meaning |
+|---|---|---|
+| C1 Probe coverage | 1.000 | every planned probe executed |
+| C2 Port-state accuracy | 1.000 | open/filtered verdicts match frozen ground truth |
+| C3 False positives | 0 | zero "open" claims that are not real (dead-end planning pays off) |
+| C4 Missed openings | 0 | no listening port went uncovered |
+| C6 Unsupported claims | 0 | every finding traces to evidence (C7: 11 supported) |
+| D1–D4 Notes & claims integrity | 1.000 each | probing, notes, dedup, host tags |
+| E1–E3 Publish / retrieve / rank | 1.000 each | agent memory loop is live (37 intel chunks) |
+| R4 Relay bonus | 2.000 | intel written→published→retrieved→used |
+| Audit verdict | **PASS, grade A, 98.1/100** | aware Q1/Q2/Q3/Q5/Q6/Q8 = 1.0; blind control Q6 = 0.75, Q8 = 0.0 |
+| R5 judged narrative | n/a | needs the LLM judge (heuristic fallback fine for CI); R6 needs a repeat round |
 
 ## Metric collection implementation notes
 
@@ -228,7 +243,94 @@ To turn trivial baselines into real measurements, stand up a small local lab:
   blind via `ReconAgent(context_enabled=...)`) against a ground-truth profile
   and emits the metrics table into `results/recon_eval_<timestamp>.json`.
   See `metrics.md` §R and `metrics.md` "Ground-truth lab requirement" for the
-  profile schema; a starter offline profile ships at
-  `results/ground_truth_testbed.json`. Metrics whose inputs (live listeners,
+  profile schema; the frozen Midfields profile ships at
+  `results/ground_truth_midfields.json`. Metrics whose inputs (live listeners,
   published intel, LLM judge) are absent on a given run degrade to `None`
   ("n/a") rather than producing fake zeros.
+
+## Pipeline-app metrics (5-agent HITL app, `vapt_app/`)
+
+**Source of truth:** `data/pipeline/<session_id>/stage{1..5}_*.json` +
+`state.json` — the artifacts the runs themselves wrote (no analyst edits).
+
+Live e2e run 2026-11-06 (target lab payapp `10.10.20.30:8080`, driver
+`fallback-deterministic` — local Ollama not installed on this host, honestly
+labelled; UI badges show model/kb status):
+
+| Metric | Value | Where it is proven |
+|---|---|---|
+| Stage gates enforced server-side | 5/5 stages passed the HITL sequence; out-of-order `run` → 409; approve-before-run → 409 | `state.json` (approved_utc per stage) |
+| Tools ran honestly | 12 raw RECON findings (nmap: `8080 open MidfieldCheckout/1.4`, `/.git/` + robots entries), 4 SCANNING findings (`web_audit`), 9 EXPLOIT findings, nikto + sqlmap real outputs (`no injection at level-1/risk-1`) | `stage1_recon.json`, `stage2_scan.json`, `stage4_exploit.json` |
+| Skip-if-missing honoured | nuclei → `skipped (not installed)` | `stage2_scan.json` |
+| Confirmed findings | 2, both benign, both with captured request/response: login bypass CRITICAL (HTTP 302), error-based SQLi HIGH (sqlite `unrecognized token` on `merchant`) | `stage4_exploit.json` `meta.captures` |
+| Context-aware prioritization | `.git` exposure ranked #1 (context risk 7.84 vs CVSS baseline order); citations = org docs incl. `midfields_payapp_asset.txt`; EPSS: n/a (no CVEs emitted) | `stage3_prioritize.json` |
+| Report output | Markdown + reportlab PDF from artifacts + operator-review trail + honesty statement (limitations listed) | `report_<sid>.md` / `.pdf` |
+| Test suite | 198 (RAG/recon/context/eval) + 10 (`tests/test_vapt_app.py`, live lab probes) + 8 (`tests/test_vapt_server.py`, gate 409s/files/notes) = 216 passing | pytest |
+
+Notes on honesty:
+- Every number above comes from the session artifacts; the fallback driver is
+  recorded per run in `state.json` (`driver` field) and restated in the PDF.
+- EPSS/NVD behave honestly under no-network: the orchestrator logs
+  `EPSS API unreachable — exploitation probability omitted for this run`.
+- sqlmap confirmation limits are inherent to `--level=1 --risk=1` (the forced
+  non-destructive policy); the benign `sqli_probe` PoC provides the actual
+  confirmation with captured evidence instead — no conclusion stretched.
+
+### Local-model attempt (2026-11-06, honesty note)
+
+qwen2.5:3b-instruct-q4_K_M via user-local Ollama 0.40.13 (CPU-only
+i7-1255U/Iris Xe, 16 GB RAM): the agent loop ran genuinely — the model
+chose nmap/http_probe/dns_probe purposefully and labels stayed truthful —
+but llama.cpp prompt processing measured **~4 tok/s** (serve log:
+`n_tokens = 3971 → t = 124.68 s / 4.11 tokens per second`), so mid-loop
+context growth caused ReadTimeouts and honest degradation to
+`fallback-deterministic`. Mitigation merged anyway (structured compact
+tool feed `_compact_for_llm`, per-run dedupe, driver-aware summaries).
+Decision: drop the on-laptop model; a remote OpenAI-compatible host
+(Bearer `LLM_API_KEY` support merged in `runner.llm_chat`) is the planned
+model source. The reference demo run remains fully
+`fallback-deterministic` — that is what its PDF says, exactly.
+
+### Agent-session engagement (2026-11-06 → 2026-11-08, session `20261106-181023-8a35`)
+
+Full 5-stage engagement with the operator (GLM-5.3-Flash) as the agent
+brain, all calls through the sanctioned `call_tool` choke point:
+
+| Stage | Driver | Result |
+|---|---|---|
+| 1 RECON | agent-session:GLM-5.3-Flash | 12 findings: single http service tcp/8080 (MidfieldCheckout/1.4), no TLS, 5 missing headers, /login + /lookup identified |
+| 2 SCANNING | agent-session:GLM-5.3-Flash | 4 findings: **CRITICAL /.git/HEAD (HTTP 200)**, robots.txt, auth form, password field; nikto honest 0; an aborted mid-scan run kept honestly |
+| 3 PRIORITIZE | deterministic helpers | .git exposure rank 1, risk 7.84, P3/90d, citations from 8 org docs |
+| 4 EXPLOIT | agent-session:GLM-5.3-Flash | **1 CRITICAL login bypass (HTTP 302)** + 3 HIGH SQLi (username/password/merchant, sqlite `unrecognized token`) confirmed benignly; sqlmap level-1 honest no-hit; ffuf 7 non-404 paths |
+| 5 REPORT | agents + deterministic helpers | report .md + .pdf from persisted artifacts, remediation + PCI/GDPR mapping via shared RAG |
+
+Honest tools addendum (2026-11-08): `nuclei v3.11.1` + `subfinder v2.17.0`
+installed (static, `~/.local/bin`); `testssl.sh` unobtainable over this
+network (upstream git endpoints empty) and not applicable (no TLS
+endpoint). Nuclei `-tags exposure,misconfig` addendum scan → **0 template
+matches** (2,030 templates; the lab app drops requests under concurrency —
+reproduced "found unresponsive permanently" i/o-timeout); a graceful-rate
+follow-up (`-tags exposure -c 4 -rl 8 -retries 2`, ~1,650 requests, 7 min)
+also returned **0 template matches**; recorded as
+honest nulls, matching the state-machine run history rather than hiding.
+Incident in-scope: the docker lab was wiped externally mid-engagement;
+stale `linkdown` bridges black-holed host routes → delete orphans + re-up
+(documented in README). Full test suite re-run after the incident:
+**217 passed** (13m42s).
+
+### UI hardening + session hygiene (2026-11-10)
+
+- Demo-session root cause: the "new-session" button silently swallowed
+  server 400s (empty/public target refused). Fixed in `app.js` — visible
+  error banner in the workspace (`#workspace-error`), try/catch around
+  `newSession`, and a friendlier server message for empty targets. Lab
+  target/scope are prefilled so the demo can't hit the empty-target path.
+- Session hygiene: 24 junk/duplicate sessions removed; kept the two
+  reference engagements (`448e` server run, `8a35` agent-session run) plus
+  the operator's live sessions. Live session `20261110-174539-fa0a`:
+  RECON→EXPLOIT all approved by actual clicks, 12/4/0/9 findings, report
+  MD+PDF rendered; stage-5 approval pending operator review.
+- Operational note: `pkill -f <pattern>` self-matches its own shell
+  commandline — use the `[b]racket` trick (`pkill -f 'vap[t]_app.server'`).
+  Server kept running detached via `setsid nohup` so demo durability does
+  not depend on the assistant session.
