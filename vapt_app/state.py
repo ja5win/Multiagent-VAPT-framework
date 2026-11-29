@@ -36,7 +36,7 @@ class PipelineError(RuntimeError):
 
 
 def new_state(target: str, scope_hosts: list[str] | None = None,
-              domain: str = "", company: str = "Midfields",
+              domain: str = "", company: str = "Midfield Capital",
               operator: str = "vapt-op") -> dict[str, Any]:
     return {
         "session_id": f"{time.strftime('%Y%m%d-%H%M%S')}"
@@ -95,13 +95,17 @@ class PipelineState:
         base = base_dir or PIPELINE_DIR
         out = []
         if base.is_dir():
-            for d in sorted(base.iterdir()):
+            for d in sorted(base.iterdir(), reverse=True):
                 f = d / "state.json"
                 if f.is_file():
                     try:
-                        out.append(json.loads(f.read_text()))
+                        data = json.loads(f.read_text())
                     except (OSError, json.JSONDecodeError):
                         continue
+                    data["_has_report"] = (d / f"report_{d.name}.md").is_file()
+                    out.append(data)
+        out.sort(key=lambda s: (s.get("_has_report", False),
+                                s.get("session_id", "")), reverse=True)
         return out
 
     # -- stage access --------------------------------------------------------
@@ -141,6 +145,34 @@ class PipelineState:
         if not runs:
             raise PipelineError(f"stage {n} has no run record yet")
         return runs[-1]
+
+    def record_event(self, n: int, kind: str, payload: dict[str, Any]) -> None:
+        """Persist one streamed event so the UI can rebuild the console and
+        tool-result panels after a reload or stage switch."""
+        with LOCK:
+            try:
+                run = self.current_run(n)
+            except PipelineError:
+                return
+            events = run.setdefault("events", [])
+            events.append({"kind": kind, "payload": payload, "utc": _now()})
+            if kind == "tool_result":
+                tool = payload.get("tool", "?")
+                call: dict[str, Any] = {}
+                for prev in reversed(events[:-1]):
+                    body = prev.get("payload") or {}
+                    if prev.get("kind") == "tool_call" and body.get("tool") == tool:
+                        call = body
+                        break
+                run.setdefault("tool_results", []).append({
+                    "name": tool,
+                    "status": payload.get("status", "ok"),
+                    "summary": payload.get("summary", ""),
+                    "args": call.get("args"),
+                    "driver": call.get("driver"),
+                    "findings_count": len(payload.get("findings") or []),
+                })
+            self.save()
 
     def finish_run(self, n: int, summary: str, findings: list[dict[str, Any]],
                    artifact: str | None = None,

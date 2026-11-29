@@ -1,0 +1,8 @@
+{
+  "source_type": "asset",
+  "business_unit": "engineering",
+  "asset_criticality": "high",
+  "compliance_scope": "none",
+  "authority_level": "advisory",
+  "source_file": "midfield_assets_infra.txt"
+}

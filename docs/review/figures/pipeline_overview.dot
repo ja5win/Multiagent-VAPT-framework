@@ -1,0 +1,44 @@
+digraph pipeline_overview {
+  graph [rankdir=TB, splines=spline, nodesep=0.16, ranksep=0.34, pad=0.12,
+         bgcolor="white", fontname="Helvetica"];
+  node  [fontname="Helvetica", fontsize=9, margin="0.09,0.05"];
+  edge  [color="#123a5f", arrowsize=0.6, penwidth=1.1];
+
+  recon  [shape=box, style="rounded,filled", fillcolor="#dbeafe", color="#7ea6c9", width=1.65,
+          label=<<B>1 · RECON</B><BR/><FONT POINT-SIZE="8">hosts · ports · services</FONT><BR/><FONT POINT-SIZE="7.5">→ stage1_recon.json</FONT>>];
+  scan   [shape=box, style="rounded,filled", fillcolor="#dbeafe", color="#7ea6c9", width=1.65,
+          label=<<B>2 · SCANNING</B><BR/><FONT POINT-SIZE="8">web audit · nuclei · TLS</FONT><BR/><FONT POINT-SIZE="7.5">→ stage2_scan.json</FONT>>];
+  prio   [shape=box, style="rounded,filled", fillcolor="#dcfce7", color="#8bbd9b", width=1.65,
+          label=<<B>3 · PRIORITIZE</B><BR/><FONT POINT-SIZE="8">RAG · graph · CVSS baseline</FONT><BR/><FONT POINT-SIZE="7.5">→ stage3_prioritize.json</FONT>>];
+  expl   [shape=box, style="rounded,filled", fillcolor="#fee2e2", color="#d19a9a", width=1.65,
+          label=<<B>4 · EXPLOIT</B><BR/><FONT POINT-SIZE="8">check-only confirmation</FONT><BR/><FONT POINT-SIZE="7.5">→ stage4_exploit.json</FONT>>];
+  report [shape=box, style="rounded,filled", fillcolor="#fef3c7", color="#cfb678", width=1.65,
+          label=<<B>5 · REPORT</B><BR/><FONT POINT-SIZE="8">evidence + remediation</FONT><BR/><FONT POINT-SIZE="7.5">→ report .md / .pdf</FONT>>];
+
+  g1 [shape=diamond, style="filled", fillcolor="#f1f5f9", color="#94a3b8",
+      label=<<FONT POINT-SIZE="7">human<BR/>gate</FONT>>, width=0.62, height=0.46, fixedsize=true];
+  g2 [shape=diamond, style="filled", fillcolor="#f1f5f9", color="#94a3b8",
+      label=<<FONT POINT-SIZE="7">human<BR/>gate</FONT>>, width=0.62, height=0.46, fixedsize=true];
+  g3 [shape=diamond, style="filled", fillcolor="#f1f5f9", color="#94a3b8",
+      label=<<FONT POINT-SIZE="7">human<BR/>gate</FONT>>, width=0.62, height=0.46, fixedsize=true];
+  g4 [shape=diamond, style="filled", fillcolor="#f1f5f9", color="#94a3b8",
+      label=<<FONT POINT-SIZE="7">human<BR/>gate</FONT>>, width=0.62, height=0.46, fixedsize=true];
+
+  rag [shape=cylinder, style="filled", fillcolor="#ede9fe", color="#a99ac9",
+       label=<<B>Organizational RAG</B> &nbsp;<FONT POINT-SIZE="8">13 documents · 40 chunks</FONT><BR/><FONT POINT-SIZE="8">asset · topology · policy · threat intel</FONT>>];
+  trail [shape=note, style="filled", fillcolor="#f8fafc", color="#94a3b8",
+         label=<<FONT POINT-SIZE="8"><B>Scope guard</B> private ranges only<BR/><B>Audit trail</B> state.json · per-stage JSON · driver label · approvals</FONT>>];
+
+  rag -> recon [style=dashed, color="#7c3aed"];
+  recon -> g1 -> scan -> g2;
+  g2 -> prio;
+  prio -> g3 -> expl -> g4;
+  g4 -> report;
+  report -> trail [style=dotted, color="#64748b", dir=none];
+
+  recon -> prio [style=invis, weight=30];
+  prio -> report [style=invis, weight=30];
+
+  { rank=same; recon; g1; scan; g2; }
+  { rank=same; prio; g3; expl; g4; }
+}

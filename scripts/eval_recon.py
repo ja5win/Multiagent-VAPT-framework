@@ -4,7 +4,7 @@
 Usage:
     python scripts/eval_recon.py                                    # default testbed targets, offline
     python scripts/eval_recon.py --targets 10.0.1.5,10.0.2.10
-    python scripts/eval_recon.py --ground-truth results/ground_truth_midfields.json
+    python scripts/eval_recon.py --ground-truth results/ground_truth_midfield_capital.json
     python scripts/eval_recon.py --probe --allow-public --targets scanme.nmap.org
     python scripts/eval_recon.py --publish                      # include memory-loop (E) metrics
 

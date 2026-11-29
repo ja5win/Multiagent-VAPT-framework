@@ -157,12 +157,12 @@ class TestTopologyDeadEnd:
         assert plan[1] == 3389
 
     def test_run_recon_records_dead_end_and_skips_probes(self, indexed):
-        """The Midfields corpus itself: MID-PAY01 is denied by MFW-014."""
-        agent = ReconAgent(targets=["10.10.10.5"])
-        findings = agent.run_recon("10.10.10.5")
+        """The Midfield corpus itself: mf-corebank-admin-01 is denied by FW-006."""
+        agent = ReconAgent(targets=["10.10.30.20"])
+        findings = agent.run_recon("10.10.30.20")
         assert len(findings) == 1                    # info record only, zero probes
         assert findings[0].category == "info"
-        assert findings[0].extra["topology_rule"] == "MFW-014"
+        assert findings[0].extra["topology_rule"] == "FW-006"
         assert findings[0].extra["probes_planned"] == 0
         assert "dead end" in findings[0].detail.lower()
 
@@ -203,8 +203,8 @@ class TestRoleExtraction:
 
 class TestReconAgent:
     def test_run_recon_on_private_target(self, indexed):
-        agent = ReconAgent(targets=["10.10.90.20"])
-        findings = agent.run_recon("10.10.90.20")
+        agent = ReconAgent(targets=["10.10.10.10"])
+        findings = agent.run_recon("10.10.10.10")
         assert findings[0].category == "info"          # context record first
         assert findings[0].extra["context_chunks"] > 0  # RAG actually consulted
         # Every context-derived claim carries the documents that support it.

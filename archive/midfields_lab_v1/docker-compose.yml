@@ -1,0 +1,99 @@
+# Midfields lab — fictional fintech test estate for the Context-aware VAPT project.
+#
+# Topology (mirrors data/raw/midfields_topology.txt):
+#   pay-net      10.10.10.0/24   MID-PAY01 (payments gateway, PCI-DSS)
+#   internal-net 10.10.20.0/24   MID-WIKI01 + MID-PAYAPP (checkout web app) + pentest workstation
+#   hr-net       10.10.30.0/24   MID-HR01 (People-Ops SQL records)
+#   mgmt-net     10.10.90.0/24   management VLAN: MID-HR01 + pentest workstation
+#
+# The "firewall" is physical: docker bridge networks are mutually isolated
+# (DOCKER-ISOLATION chains), so the pentest workstation has no path to pay-net
+# at all — probing 10.10.10.5 genuinely times out, exactly what MFW-014
+# documents. What the topology says is what the packets do.
+name: midfields-lab
+
+services:
+  mid-pay01:
+    build: ./pay01
+    container_name: mid-pay01
+    init: true
+    networks:
+      pay-net:
+        ipv4_address: 10.10.10.5
+
+  mid-wiki01:
+    image: python:3.11-slim
+    container_name: mid-wiki01
+    init: true
+    volumes:
+      - ./wiki01:/srv:ro
+    command: ["python3", "/srv/main.py"]
+    networks:
+      internal-net:
+        ipv4_address: 10.10.20.10
+
+  mid-hr01:
+    image: python:3.11-slim
+    container_name: mid-hr01
+    init: true
+    volumes:
+      - ./hr01:/srv:ro
+    command: ["python3", "/srv/main.py"]
+    networks:
+      hr-net:
+        ipv4_address: 10.10.30.20
+      mgmt-net:
+        ipv4_address: 10.10.90.20
+
+  mid-payapp:
+    image: python:3.11-slim
+    container_name: mid-payapp
+    init: true
+    working_dir: /srv
+    volumes:
+      - ./payapp:/srv:ro
+    environment:
+      PAYAPP_DB: /tmp/payapp.db
+      PAYAPP_PORT: "8080"
+    command: ["python3", "/srv/app.py"]
+    networks:
+      internal-net:
+        ipv4_address: 10.10.20.30
+
+  midfields-pentest:
+    build:
+      context: ..
+      dockerfile: lab/pentest/Dockerfile
+    container_name: midfields-pentest
+    working_dir: /project
+    init: true
+    volumes:
+      - ..:/project
+      - hf-cache:/root/.cache
+    command: ["sleep", "infinity"]
+    networks:
+      internal-net:
+        ipv4_address: 10.10.20.2
+      mgmt-net:
+        ipv4_address: 10.10.90.2
+
+networks:
+  pay-net:
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
+  internal-net:
+    ipam:
+      config:
+        - subnet: 10.10.20.0/24
+  hr-net:
+    ipam:
+      config:
+        - subnet: 10.10.30.0/24
+  mgmt-net:
+    ipam:
+      config:
+        - subnet: 10.10.90.0/24
+
+volumes:
+  hf-cache:

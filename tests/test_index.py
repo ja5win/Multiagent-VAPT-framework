@@ -41,7 +41,7 @@ class TestIndexChunks:
         stored = get_collection().get(include=["metadatas"])
         for meta in stored["metadatas"]:
             assert "chunk_text" not in meta
-            assert meta["source_type"] in {"asset", "policy", "topology"}
+            assert meta["source_type"] in {"asset", "policy", "topology", "intel"}
             assert meta["asset_criticality"] in {"high", "medium", "low"}
 
     def test_no_chunk_text_in_metadata(self, index_env, sample_chunks):
@@ -83,7 +83,7 @@ class TestIndexStats:
         index_chunks(sample_chunks, reset=True)
         stats = index_stats()
         assert stats["total_chunks"] == len(sample_chunks)
-        assert set(stats["source_type_counts"]) == {"asset", "policy", "topology"}
+        assert set(stats["source_type_counts"]) == {"asset", "policy", "topology", "intel"}
         assert sum(stats["source_type_counts"].values()) == len(sample_chunks)
         assert sum(stats["business_unit_counts"].values()) == len(sample_chunks)
 

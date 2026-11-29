@@ -1,0 +1,21 @@
+Midfield Capital — compliance framework mapping (for report generation).
+
+- PCI-DSS: applies to QuickPay Wallet (mf-quickpay-01, 10.10.10.10) and
+  CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20) (cardholder /
+  transaction data paths).
+- ISO 27001: company-wide ISMS scope, all tiers.
+- SOC 2: applies to NeoLend (mf-neolend-api-01, 10.10.20.10) and CoreBank
+  (customer financial data handling).
+- DPDP (India): applies company-wide — customer personal data handling.
+- CERT-In: mandatory incident reporting obligations for any confirmed
+  breach.
+
+Mapping guidance: report entries should reference the framework(s) above
+that apply to the affected asset. QuickPay Wallet findings map primarily
+to PCI-DSS (plus ISO 27001/DPDP company-wide obligations). NeoLend
+findings map to SOC 2 and PCI-DSS (financial data handling). CoreBank
+Gateway and its Admin/Fraud services map to PCI-DSS and SOC 2.
+Infrastructure findings (WAF mf-waf-01 on 10.10.10.5, DB tier, SIEM/EDR) map
+to ISO 27001 controls; anything touching customer personal data additionally
+carries DPDP obligations, and any confirmed-breach scenario carries CERT-In
+reporting obligations.

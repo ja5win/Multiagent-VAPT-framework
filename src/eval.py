@@ -10,7 +10,7 @@ ground-truth lab profile into the metric set A–E + R:
 
 Two modes:
 
-  * **With a lab profile** (``results/ground_truth_midfields.json``: per-target
+  * **With a lab profile** (``results/ground_truth_midfield_capital.json``: per-target
     role, expected sources, expert probe plan, true listening ports,
     criticality) — the full A/B/C/D/R signal is computed.
   * **Without a profile** — everything measurable from agent artifacts alone
@@ -50,7 +50,8 @@ ARM_AWARE = "aware"
 ARM_BLIND = "blind"
 
 # Risk weights used by R4 (mirrors the README Planning-Agent example).
-CRITICALITY_WEIGHTS = {"high": 3.0, "medium": 2.0, "low": 1.0, "unknown": 1.0}
+CRITICALITY_WEIGHTS = {"critical": 4.0, "high": 3.0, "medium": 2.0,
+                       "low": 1.0, "unknown": 1.0}
 
 _PORT_RE = re.compile(r"tcp/(\d+)")
 

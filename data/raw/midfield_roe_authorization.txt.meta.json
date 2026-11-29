@@ -1,0 +1,8 @@
+{
+  "source_type": "policy",
+  "business_unit": "engineering",
+  "asset_criticality": "high",
+  "compliance_scope": "none",
+  "authority_level": "mandatory",
+  "source_file": "midfield_roe_authorization.txt"
+}

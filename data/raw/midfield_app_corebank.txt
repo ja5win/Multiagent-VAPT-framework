@@ -1,0 +1,40 @@
+CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20:8443, App Tier, behind the
+WAF) — application architecture and known weaknesses. CRITICAL asset.
+
+Architecture: microservices. A Flask-based API gateway fronts two internal
+Flask services — the Admin Service (mf-corebank-admin-01, 10.10.30.20:9443)
+and the Fraud-Check Service (mf-corebank-fraud-01, 10.10.30.21:9444) — over
+internal-only HTTP. The gateway holds the only internet/App-Tier-facing
+surface. INTERNAL SERVICES TRUST ANY REQUEST ARRIVING FROM THE APP TIER
+NETWORK RANGE BY IP ALONE, with no additional service-to-service
+authentication — a documented architectural shortcut, not a zero-trust mesh
+(risk item MF-RISK-0039, relevant to lateral-movement reasoning).
+
+Transaction + fraud flow: customer POSTs /api/transaction (customer JWT
+required); the gateway calls the fraud-check service internally for a risk
+score (the service is not internet reachable; only Gateway-initiated calls
+are allowed), then writes the transaction to the CoreBank DB and returns
+the result. Flagged transactions are held pending an admin override.
+
+Exchange-rate feature (documented SSRF exception): GET /api/fx-rate
+(customer JWT required) fetches the current exchange rate from a
+configurable provider URL. The URL parameter is insufficiently validated —
+SSRF candidate, MF-RISK-0042, currently unmitigated, owner Platform
+Security. A compatibility quirk: some FX providers transmit the URL
+base64-encoded and the gateway decodes such values before fetching, which
+also evades pattern-matching WAF rules.
+
+Admin override endpoint: /internal/admin/override-transaction on the Admin
+Service allows an admin override of a flagged transaction. It relies on
+internal network-origin trust only (no additional auth layer); it is
+reachable only from the App Tier by network policy — and therefore through
+the gateway's SSRF exception. The Admin Service also exposes
+/internal/admin/transactions (full ledger listing) under the same
+origin-trust model.
+
+Vendor integration of SSRF relevance: an external exchange-rate provider
+API (outbound request only, no inbound data) is the integration the
+fx-rate feature fetches from.
+
+Compliance frame: cardholder/transaction data — PCI-DSS and SOC 2.
+Compromise of the Admin Service is Sev1 (confirmed Admin Tier access).

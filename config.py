@@ -12,11 +12,16 @@ pathlib, so commands work from any CWD:
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # ---------------------------------------------------------------------------
 # Project layout
 # ---------------------------------------------------------------------------
 # Root = directory containing config.py (org_rag_phase1/).
 PROJECT_ROOT: Path = Path(__file__).resolve().parent
+
+load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(PROJECT_ROOT / "vapt.env")
 
 # Input documents (policies, asset inventory, topology docs).
 RAW_DIR: Path = PROJECT_ROOT / "data" / "raw"
@@ -45,13 +50,19 @@ SCOPE_DIR: Path = PROJECT_ROOT / "data" / "scope"
 SECURITY_TXT_TIMEOUT: float = 10.0  # seconds per HTTP attempt
 SCOPE_USER_AGENT: str = "org-rag-vapt-recon/0.1 (local research; RFC 9116 security.txt)"
 
-# Default recon targets: the Midfields lab estate (fictional fintech org).
-# Machines must be live for real probing — start the lab with lab/up.sh.
-# Reference vantage: the midfields-pentest container on the management VLAN.
+# Default recon targets: the Midfield Capital lab estate (fictional fintech
+# org, three product labs — QuickPay / NeoLend / CoreBank). Machines must be
+# live for real probing — start the lab with lab/up.sh.
+# Reference vantage: the mf-pentest container (DMZ 10.10.10.2 + authorized
+# App-Tier foothold 10.10.20.2 per the ROE, Part D1). Admin/DB/Mgmt/Cloud
+# tiers have no path from this vantage — exactly what FW-005/FW-006/FW-008
+# document.
 RECON_DEFAULT_TARGETS: list[str] = [
-    "10.10.10.5",  # MID-PAY01 — payments gateway (PCI-DSS, MFW-014 dead end)
-    "10.10.20.10", # MID-WIKI01 — internal wiki (tcp/80)
-    "10.10.90.20", # MID-HR01   — People-Ops SQL records server (mgmt-VLAN addr, 1433/3389)
+    "10.10.10.5",  # mf-waf-01       — reverse proxy + WAF (vhost entry to NeoLend/CoreBank)
+    "10.10.10.10", # mf-quickpay-01  — QuickPay Wallet, DMZ, direct, NO WAF (MF-2026-114)
+    "10.10.20.10", # mf-neolend-api-01 — NeoLend API (App Tier foothold path)
+    "10.10.20.20", # mf-corebank-gw-01 — CoreBank Gateway (App Tier, SSRF pivot MF-RISK-0042)
+    "10.10.30.20", # mf-corebank-admin-01 — Admin Tier; FW-006 dead end from this vantage
 ]
 
 # Midfields lab root: docker-compose + target service definitions + the
@@ -92,7 +103,8 @@ SOURCE_TYPES = ["asset", "policy", "intel", "topology", "scope"]
 BUSINESS_UNITS = ["finance", "hr", "engineering", "unknown"]
 CRITICALITY_LEVELS = ["high", "medium", "low"]
 AUTHORITY_LEVELS = ["mandatory", "advisory", "informational"]
-COMPLIANCE_SCOPES = ["PCI-DSS", "GDPR", "none"]
+COMPLIANCE_SCOPES = ["PCI-DSS", "GDPR", "ISO-27001", "SOC-2", "DPDP",
+                     "CERT-In", "none"]
 
 # ChromaDB only persists metadata values of type str, int, float or bool; these
 # substitutes are used by src/index.py when sanitizing values (None -> "unknown").
@@ -115,8 +127,15 @@ LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
 LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.1"))
 LLM_MAX_TOKENS: int = int(os.getenv("LLM_MAX_TOKENS", "2048"))
 LLM_TIMEOUT_SECONDS: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "180.0"))
+
+# VAPT agent loop. Strict mode is for live runs: a model/tool-contract failure
+# must abort the stage instead of silently substituting the deterministic plan.
+VAPT_STRICT_MODEL: bool = os.getenv("VAPT_STRICT_MODEL", "").strip().lower() in (
+    "1", "true", "yes", "on")
+VAPT_LLM_MAX_STEPS: int = int(os.getenv("VAPT_LLM_MAX_STEPS", "16"))
+VAPT_MAX_CALLS_PER_STAGE: int = int(os.getenv("VAPT_MAX_CALLS_PER_STAGE", "28"))
 RAG_TOP_K: int = TOP_K_DEFAULT         # chunks retrieved to build the context block
 # Agents retrieve deeper than the interactive default, then filter to chunks
 # that actually mention the recon target. On a small homogeneous corpus this
 # guards against a sibling asset chunk outranking the target's own.
-CONTEXT_TOP_K: int = 6
+CONTEXT_TOP_K: int = 12

@@ -1,0 +1,80 @@
+{
+ "retrieval": {
+  "asset": [
+   {
+    "source": "midfield_assets_applications.txt",
+    "type": "asset",
+    "text": "Python 3.11, tcp/9443. Role: CoreBank Admin Service (transaction overrides).\n  Criticality: CRITICAL. Not internet-reachable.\n- MF-A007 mf-corebank-fraud-01, 10.10.30.21, Admin Tier, Ubuntu 24.04 /\n  Python 3.11, tcp/9444. Criticality: CRITICAL. CoreBank Fraud-Check\n  Service (risk scoring for gateway-initiated calls). Not internet-reachable."
+   },
+   {
+    "source": "midfield_roe_authorization.txt",
+    "type": "policy",
+    "text": "Scope of work: in scope are all three applications (QuickPay Wallet,\nNeoLend, CoreBank Gateway) and their supporting infrastructure as listed\nin the asset inventory. Out of scope: the cloud DR VPC's underlying\nprovider infrastructure (only the documented backup/log flow is in scope\nfor context purposes).\n\nAuthorization: the engagement is authorized as an academic project\nevaluation (VAPT Multi-Age"
+   },
+   {
+    "source": "midfield_roe_authorization.txt",
+    "type": "policy",
+    "text": "Midfield Capital \u2014 rules of engagement, scope of work and authorization\n(engagement-specific; mandatory).\n\nRules of engagement:\n- Testing is authorized ONLY against the hosts listed in the asset\n  inventory, all of which exist solely within the self-hosted academic lab\n  environment.\n- No testing, scanning or exploitation activity may target any system\n  outside the documented IP ranges: 10.10.10."
+   },
+   {
+    "source": "midfield_assets_applications.txt",
+    "type": "asset",
+    "text": "Criticality: HIGH. Product: NeoLend (digital lending platform). Owner:\n  Lending Products Team. Patch review 2026-09.\n- MF-A004 mf-corebank-gw-01, 10.10.20.20, App Tier, Ubuntu 24.04 /\n  Python 3.11 + Flask, tcp/8443. Role: CoreBank Gateway transaction API (fraud-check and admin control-plane front).\n  Criticality: CRITICAL. Product: CoreBank Gateway (core transaction processing,\n  fraud-check ent"
+   }
+  ],
+  "policy": [
+   {
+    "source": "midfield_app_neolend.txt",
+    "type": "asset",
+    "text": "Compliance frame: customer financial data handling \u2014 PCI-DSS and SOC 2.\nLoan documents are Restricted data class (encrypted at rest, access\nlogged, admin-tier only)."
+   },
+   {
+    "source": "midfield_policy_compliance.txt",
+    "type": "policy",
+    "text": "Midfield Capital \u2014 compliance framework mapping (for report generation).\n\n- PCI-DSS: applies to QuickPay Wallet (mf-quickpay-01, 10.10.10.10) and\n  CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20) (cardholder /\n  transaction data paths).\n- ISO 27001: company-wide ISMS scope, all tiers.\n- SOC 2: applies to NeoLend (mf-neolend-api-01, 10.10.20.10) and CoreBank\n  (customer financial data handling).\n"
+   },
+   {
+    "source": "midfield_policy_security.txt",
+    "type": "policy",
+    "text": "Acceptable use policy: company systems for business purposes; no\ncredential sharing; no disabling of EDR/monitoring agents; mandatory\nreporting of suspected security incidents within 1 hour of discovery.\n\nIncident response policy: severity-tiered response (Sev1-Sev4). Any\nconfirmed unauthorized access to the Admin Tier or DB Tier is automatically\nSev1 and triggers the escalation matrix regardless "
+   },
+   {
+    "source": "midfield_app_quickpay.txt",
+    "type": "asset",
+    "text": "Authentication model: server-side session cookies; NO MFA; the legacy\nbuild does NOT set HttpOnly or Secure flags on session cookies. This is a\ntracked, unfixed deviation \u2014 the deployment predates the current security\npolicy version and has not been brought into full compliance (documented\nin the information security policy summary as the explicit reason its risk\nposture differs from NeoLend/CoreB"
+   }
+  ],
+  "topology": [
+   {
+    "source": "midfield_topology.txt",
+    "type": "topology",
+    "text": "Firewall rules:\n- FW-001: Internet -> DMZ (WAF) tcp/443 ALLOW.\n- FW-002: Internet -> QuickPay 10.10.10.10 tcp/443 ALLOW (direct, no WAF \u2014\n  known architecture gap, ticket MF-2026-114).\n- FW-003: WAF (DMZ) -> App Tier tcp/8443 ALLOW. The DMZ-to-App-Tier path\n  through the WAF is the only internet-reachable path other than QuickPay's\n  direct DMZ listener.\n- FW-004: App Tier -> Admin Tier tcp/9443-9"
+   },
+   {
+    "source": "recon_findings_20261106_070047.md",
+    "type": "intel",
+    "text": "# Recon Findings \u2014 20261106_070047\n\nTargets: 10.10.20.10\nGenerated: 2026-11-06T07:00:47.929091+00:00\n\n## Target 10.10.20.10\n- [port_filtered] 10.10.20.10: tcp/22 filtered/closed\n- [port_open] 10.10.20.10: tcp/80 open\n- [port_filtered] 10.10.20.10: tcp/443 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/3389 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/8443 filtered/closed"
+   },
+   {
+    "source": "recon_findings_20261115_151125.md",
+    "type": "intel",
+    "text": "# Recon Findings \u2014 20261115_151125\n\nTargets: 10.10.10.10\nGenerated: 2026-11-15T15:11:25.912674+00:00\n\n## Target 10.10.10.10\n- [port_open] 10.10.10.10: tcp/443 open\n- [port_filtered] 10.10.10.10: tcp/22 filtered/closed\n- [port_filtered] 10.10.10.10: tcp/1433 filtered/closed\n- [port_filtered] 10.10.10.10: tcp/3389 filtered/closed\n- [port_open] 10.10.10.10: tcp/80 open\n- [port_filtered] 10.10.10.10: "
+   },
+   {
+    "source": "recon_findings_20261115_151203.md",
+    "type": "intel",
+    "text": "# Recon Findings \u2014 20261115_151203\n\nTargets: 10.10.20.10\nGenerated: 2026-11-15T15:12:03.949126+00:00\n\n## Target 10.10.20.10\n- [port_filtered] 10.10.20.10: tcp/443 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/22 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/1433 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/3389 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/80 filtered/closed\n-"
+   }
+  ]
+ },
+ "graph": {
+  "nodes": 0,
+  "edges": 0,
+  "shortest_paths_from_vantage": {}
+ },
+ "epss": {},
+ "blind_ranking": [],
+ "aware_ranking": [],
+ "context_rows": [],
+ "summary": "Prioritization (context-aware). Reachable, business-relevant paths first:\nBlind CVSS-only order would have been: ."
+}

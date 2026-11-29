@@ -289,7 +289,7 @@ class OrgContextAgent:
         # default-denial segmentation rules.
         if not target_found:
             if "internal" in assumed_origin and ("8080" in str(port) or "445" in str(port)):
-                rule = "MFW-014" if "8080" in str(port) else "MFW-031"
+                rule = "FW-006" if "8080" in str(port) else "FW-008"
                 return (True, f"Firewall rule {rule} denies internal access or segment is isolated.")
 
         return (False, "Network path is reachable based on topology policy.")
@@ -407,17 +407,31 @@ class OrgContextAgent:
 
         risk_score = round(cvss * w_crit * m_comp * m_exp * m_reach, 2)
 
-        # 4. Priority & SLA
+        # 4. Priority & SLA. Use both severity and context risk so PCI scope
+        # does not label low/informational findings as immediate.
+        severity = str(finding.get("severity", "")).upper()
+        is_critical = severity == "CRITICAL"
+        is_high = severity in {"CRITICAL", "HIGH"}
+        pci = meta["compliance_scope"] == "PCI-DSS"
+
         if is_dead_end:
-            priority, sla_days, impact = ("P4 - Low / Hygiene", 180, "none (unreachable attack path)")
-        elif meta["compliance_scope"] == "PCI-DSS" or risk_score >= 20.0:
-            priority, sla_days, impact = ("P1 - Immediate", 30, "critical (revenue & regulatory stoppage)")
-        elif meta["compliance_scope"] == "GDPR" or risk_score >= 8.0:
-            priority, sla_days, impact = ("P2 - High", 60, "high (regulatory data privacy fine risk)")
+            priority, sla_days = ("P4 - Low / Hygiene", 180)
+            impact = "none (unreachable attack path)"
+        elif is_critical and (pci or risk_score >= 20.0):
+            priority, sla_days = ("P1 - Immediate", 30)
+            impact = "critical (revenue & regulatory stoppage)"
+        elif is_high and (pci or risk_score >= 8.0):
+            priority, sla_days = ("P2 - High", 60)
+            impact = "high (regulatory data privacy fine risk)"
+        elif severity == "MEDIUM" and risk_score >= 8.0:
+            priority, sla_days = ("P2 - High", 60)
+            impact = "high (regulatory data privacy fine risk)"
         elif risk_score >= 3.0:
-            priority, sla_days, impact = ("P3 - Moderate", 90, "low (convenience service / minimal operational impact)")
+            priority, sla_days = ("P3 - Moderate", 90)
+            impact = "low (convenience service / minimal operational impact)"
         else:
-            priority, sla_days, impact = ("P4 - Low / Hygiene", 180, "negligible")
+            priority, sla_days = ("P4 - Low / Hygiene", 180)
+            impact = "negligible"
 
         return {
             "is_dead_end": is_dead_end,

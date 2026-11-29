@@ -1,0 +1,27 @@
+Midfield Capital — technology stack and CI/CD pipeline context.
+
+Stack inventory:
+- QuickPay Wallet: PHP 8.1, MySQL 8, Apache 2.4.
+- NeoLend: Node.js 20, Express 4, React 18, PostgreSQL 15.
+- CoreBank Gateway + services: Python 3.11, Flask 2.3, PostgreSQL 15.
+- Reverse proxy / WAF: Nginx 1.25 + ModSecurity (OWASP CRS 3.3/4.x).
+- EDR: lightweight host agent logging process/file anomalies to the SIEM.
+- SIEM: Wazuh.
+- CI/CD: GitLab CI. Container runtime: Docker Compose with custom
+  per-segment bridge networks (the firewall is network isolation, so what
+  the topology documents is what the packets do).
+
+CI/CD pipeline configuration (summary): each application runs lint ->
+unit tests -> build Docker image -> push to internal registry -> deploy
+to the matching Compose network segment.
+
+Known CI/CD gaps (tracked risk items):
+- MF-RISK-0051: no automated SAST/dependency scanning stage is configured
+  in any pipeline — a vulnerable dependency can ship without any
+  automated catch.
+- MF-RISK-0052: deployment credentials for each segment are stored as
+  GitLab CI/CD variables scoped per-project; the CoreBank project's
+  deploy credentials have BROADER SCOPE than necessary — they reach both
+  App and Admin tier hosts. Exposure of the ci-deploy-corebank credential
+  therefore extends blast radius into the Admin Tier (Sev1 territory if
+  confirmed).

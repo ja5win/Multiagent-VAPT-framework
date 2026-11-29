@@ -79,11 +79,16 @@ _PRIVATE_NETS = tuple(
 )
 
 # RAG queries used to build context per target — this is the agent "reading"
-# the organizational knowledge base before acting.
+# the organizational knowledge base before acting. Each kind is scoped to its
+# document type (asset / topology / policy) so a policy chunk that merely
+# names the target cannot crowd the asset facts out of the deep fetch.
 _CONTEXT_QUERIES = (
-    ("asset", "What is the role, owner, operating system and criticality of asset {target}?"),
-    ("topology", "Network reachability and firewall rules for {target}?"),
-    ("policy", "Security policy requirements that apply to {target}?"),
+    ("asset", "What is the role, owner, operating system and criticality of asset {target}?",
+     {"source_type": "asset"}),
+    ("topology", "Network reachability and firewall rules for {target}?",
+     {"source_type": "topology"}),
+    ("policy", "Security policy requirements that apply to {target}?",
+     {"source_type": "policy"}),
 )
 
 
@@ -271,7 +276,7 @@ def plan_probes(
 
     Topology-aware behavior: when ``target`` is given and
     ``topology_dead_end`` finds a firewall denial for it in the retrieved
-    context (e.g. rule MFW-014), the plan is empty — the agent does not spend
+    context (e.g. rule FW-006), the plan is empty — the agent does not spend
     probes on paths the organization says are closed, and instead records a
     dead-end finding (see ``run_recon``).
 
@@ -357,11 +362,12 @@ class ReconAgent:
             chunk records (retrieve_org_context format).
         """
         if not self.context_enabled:
-            return {kind: [] for kind, _ in _CONTEXT_QUERIES}
+            return {kind: [] for kind, _, _ in _CONTEXT_QUERIES}
         context: dict[str, list[dict[str, Any]]] = {}
-        for kind, template in _CONTEXT_QUERIES:
+        for kind, template, filters in _CONTEXT_QUERIES:
             query = template.format(target=target)
-            results = retrieve_org_context(query, top_k=self.context_top_k)
+            results = retrieve_org_context(query, filters=filters,
+                                           top_k=self.context_top_k)
             hits = [rec for rec in results
                     if target in str(rec.get("chunk_text", ""))]
             context[kind] = hits

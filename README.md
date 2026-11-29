@@ -1,7 +1,8 @@
 # Context-Aware Agentic AI Framework for Automated VAPT
 
-Organizational-RAG-driven, multi-agent VAPT research platform. Fully local:
-CPU embeddings, ChromaDB, and an LM Studio–served LLM — no cloud, no API keys.
+Organizational-RAG-driven, multi-agent VAPT research platform. Local by
+default: CPU embeddings, ChromaDB, and any OpenAI-compatible LLM endpoint.
+The agent loop can also use a free hosted endpoint (Groq) with no paid API.
 
 ## Status
 
@@ -10,29 +11,30 @@ CPU embeddings, ChromaDB, and an LM Studio–served LLM — no cloud, no API key
 | 1 | Retrieval layer (ingest → embed → store → retrieve → validate) | **Done (validation harness PASS)** |
 | 1+ | RAG generation (local LLM, grounded answers + citations) | **Done** |
 | 2 | Recon Agent (RAG-driven, publishes intel back into the RAG) | **Done** |
-| 2 | Topology-aware dead-end planning (MFW firewall rules via RAG) | **Done (plan-only ablation: R3 = +1.67 fewer wasted probes)** |
+| 2 | Topology-aware dead-end planning (FW-006/FW-008 firewall rules via RAG) | **Done (plan-only ablation: R3 = +1.67 fewer wasted probes; old estate)** |
 | 2 | Recon Evaluation Agent (independent audit, Q1–Q8 quality score) | **Done (verdict PASS/WARN/FAIL)** |
-| 2 | Organizational Context Agent (Business Risk & Dead-End Prioritization) | **Done (context eval: M2 dead-end F1 = 1.0)** |
-| 2 | Context Evaluation Harness (M1–M6 metrics vs Ground Truth) | **Done (Δρ = +1.80 vs expert ranking)** |
-| 2 | Evaluation-loop hardening (metric fixes + MSSQL planning gap closed) | **Done (198 offline tests)** |
-| 3 | **5-agent human-in-the-loop pipeline app (RECON → SCANNING → PRIORITIZE → EXPLOIT → REPORT)** | **Built; live e2e run against the lab payapp (fallback-deterministic driver — local model not installed on this box)** |
-| 3 | Exploitation agent + live lab probe runs | Roadmap (Docker lab built, see `lab/`) |
+| 2 | Organizational Context Agent (Business Risk & Dead-End Prioritization) | **Done (context eval: M2 dead-end F1 = 1.0; old estate)** |
+| 2 | Context Evaluation Harness (M1–M6 metrics vs Ground Truth) | **Done (Δρ = +1.80 vs expert ranking; old estate)** |
+| 2 | Evaluation-loop hardening (metric fixes + MSSQL planning gap closed) | **Done (237 tests)** |
+| 3 | **5-agent human-in-the-loop pipeline app (RECON → SCANNING → PRIORITIZE → EXPLOIT → REPORT)** | **Built; strict live Groq `openai/gpt-oss-120b` rerun on 2026-11-19 completed all five stages for QuickPay `10.10.10.10:443` (model tool loops in 1/2/4; model-selected RAG queries + deterministic context scoring in 3; grounded model narrative + deterministic Markdown/PDF in 5)** |
+| 3 | Exploitation agent + live lab probe runs | **Done (check-only Metasploit + sqlmap + benign PoCs; live probes against both estates)** |
 
 ## Phase 3 — 5-agent HITL pipeline app (`vapt_app/`)
 
 A FastAPI web application that runs a five-agent VAPT pipeline where each
 stage is one LLM tool-calling loop — with a hard human gate between stages.
-Same org-RAG (`retrieve_org_context`) is shared by every agent; nothing is
-cloud-connected, no findings are ever fabricated, tools that are not
-installed are `skipped` honestly.
+Same org-RAG (`retrieve_org_context`) is shared by every agent; the RAG index
+and scan artifacts stay local, and only model prompts/tool results leave the
+host when a hosted endpoint is configured. No findings are fabricated; tools
+that are not installed are `skipped` honestly.
 
 | Agent | Stage | Tools bound (real binaries, skip-if-missing) |
 |---|---|---|
 | 1 | RECON | amass, subfinder, theHarvester, Shodan, nmap `-sV -sC`, masscan, httpx-substitute `http_probe` (+TLS/header audit), dnsx-substitute `dns_probe` |
-| 2 | SCANNING | nuclei, nikto, testssl.sh, sslyze, NVD API 2.0 `nvd_enrich` |
-| 3 | PRIORITIZE | retrieval-only: RAG queries (asset/policy/topology) + NetworkX observation graph + FIRST.org EPSS + the context-agent risk model vs a pure-CVSS baseline comparator |
-| 4 | EXPLOIT | Metasploit `check`-only, sqlmap (`--batch --level=1 --risk=1`, dump/os-shell denied by code), ffuf, benign python PoCs (`sqli_probe` single-quote, `auth_bypass_probe` one tautology POST) with full request/response evidence capture |
-| 5 | REPORT | retrieval for remediation/PCI-GDPR text → Markdown + reportlab PDF from stage artifacts + operator review trail |
+| 2 | SCANNING | nuclei (CVE/path evidence), nikto, testssl.sh, sslyze, pure-python `web_audit`, NVD API 2.0 `nvd_enrich` |
+| 3 | PRIORITIZE | model-selected RAG queries (asset/policy/topology) + NetworkX observation graph + FIRST.org EPSS + deterministic context-risk model vs a pure-CVSS baseline comparator |
+| 4 | EXPLOIT | Metasploit `check`-only, sqlmap (`--batch --level=1 --risk=1`, dump/os-shell denied by code), ffuf (closed bundled profiles), GET-only `web_path_check`, benign python PoCs (`sqli_probe` single-quote, `auth_bypass_probe` one tautology POST) with full request/response evidence capture |
+| 5 | REPORT | model-selected retrieval for remediation/PCI-GDPR/asset impact → deterministic Markdown + reportlab PDF from stage artifacts + operator review trail |
 
 ### Safety rails (code, not prompts)
 
@@ -57,7 +59,8 @@ which the report cites verbatim.
 When the model endpoint is not reachable the app runs the documented
 deterministic tool plan per stage and labels the run
 `driver=fallback-deterministic` — same tools, same scope guard, no fake
-model output. The UI badges show live model + KB status.
+model output. With Groq configured, the live run records
+`driver=llm:openai/gpt-oss-120b`. The UI badges show live model + KB status.
 
 **Measured result of trying a local model on this CPU-only box**
 (qwen2.5:3b-instruct-q4_K_M, Ollama 0.40.13, i7-1255U / Iris Xe, no dGPU):
@@ -75,22 +78,58 @@ the full LLM path is expected to complete without further changes.
 
 The agent loop speaks the OpenAI-compatible `/chat/completions` protocol and
 now sends `Authorization: Bearer <LLM_API_KEY>` when a key is configured.
-To point the pipeline at a faster host (e.g. a LAN laptop/LM Studio/Ollama
-instance), start the app with:
+Groq free tier (no card) is supported out of the box. Put the key in
+`vapt.env` (gitignored; `chmod 600`) or export it:
 
 ```bash
-LLM_BASE_URL=http://<host>:11434/v1 \
-LLM_MODEL=<model tag> \
-LLM_API_KEY=<token if required> \
+cat > vapt.env <<'EOF'
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=openai/gpt-oss-120b
+LLM_API_KEY=<your-groq-key>
+EOF
+chmod 600 vapt.env
 .venv/bin/uvicorn vapt_app.server:app --port 8090
 ```
+
+`config.py` loads `.env` and `vapt.env` via `python-dotenv`; a LAN
+LM Studio/Ollama endpoint works the same way with its own base URL/model.
+Free-tier limits (Groq, Nov 2026): 30 RPM, 1,000 requests/day, 8K TPM,
+200K tokens/day; keep testing to synthetic lab data.
 
 The UI `model:` badge flips from `offline → fallback-deterministic` to the
 model tag once the endpoint is reachable; stages then run as real LLM
 tool-calling loops (`driver=llm:<model>`), with every tool call still
 passing the scope guard and stage allowlist.
 
-### Verified live run (2026-11-06, target `10.10.20.30:8080`, lab payapp, fallback driver)
+For a live engagement, enable strict model mode so a model outage or an
+incomplete stage contract aborts visibly instead of substituting fallback
+tool output:
+
+```bash
+VAPT_STRICT_MODEL=1 .venv/bin/uvicorn vapt_app.server:app --port 8090
+```
+
+The tool schema normalizer moves legacy top-level `required` fields into each
+function's `parameters` object; invalid model arguments are returned as
+actionable tool errors. Stage contracts require NVD enrichment for every
+discovered CVE (stage 2), the exact retrieval/ranking coverage (stage 3),
+confirmation of discovered `.git` paths (stage 4), and remediation/compliance/
+asset retrieval before the model narrative is accepted (stage 5). Loop budgets
+default to 16 model turns and 28 tool calls per stage (`VAPT_LLM_MAX_STEPS`,
+`VAPT_MAX_CALLS_PER_STAGE`).
+
+`ffuf` now uses closed bundled profiles (`common`, `git`, `admin` in
+`data/wordlists/`) and HTTPS for 443/8443; it can never read an arbitrary host
+wordlist. `web_path_check` is the GET-only confirmation tool for exact
+`.git/HEAD`/`.git/config` paths (response bodies are validated, never written).
+The stage-5 report inserts the model-authored analysis before the
+deterministic findings/remediation/compliance sections.
+
+### Verified live run (old Midfields estate, 2026-11-06, target `10.10.20.30:8080`, fallback driver — archived)
+
+The Midfields estate was replaced wholesale by the Midfield Capital lab
+(2026-11-14/15). The run below is retained as the phase-3 evidence trail;
+the new estate is verified in the following subsection.
 
 - RECON: `nmap` reported `8080/tcp open http-proxy MidfieldCheckout/1.4`
   with `/.git/` + robots entries; `http_probe` confirmed HTTP 200 and 5
@@ -109,6 +148,48 @@ passing the scope guard and stage allowlist.
 - REPORT: Markdown + PDF built from the artifacts, highlighting
   remediation steps and PCI/obligation citations retrieved from RAG.
 
+### New-estate verification (2026-11-15, Midfield Capital lab)
+
+The replacement estate (15 containers, five tiers + cloud VPC — see
+`lab/README.md`) is verified end-to-end: `scripts/lab_smoke_test.py` passes
+**22/22** from the pentest vantage (every planted finding on all three
+product labs, the WAF pass/block matrix, and the CoreBank SSRF → Admin-Tier
+chain), and `tests/test_vapt_app.py::test_run_stage_full_report_pipeline`
+runs all five stages against QuickPay `https://10.10.10.10:443` with live
+tools (recon finds ports 80/443; scanning finds the auth form and returns
+findings; prioritize produces a cited aware ranking; exploit and report run
+to a Markdown + PDF artifact). The full suite is **237 passed**.
+
+Strict rerun (2026-11-19, `VAPT_STRICT_MODEL=1`): scanning found
+`/.git/HEAD` + `/.git/config` (HTTP 200) and nuclei/NVD `CVE-2026-109618`
+(CVSS 9.8); prioritization produced mixed P1/P3/P4 context tiers; exploit
+confirmed both `.git` artifacts and error-based SQLi on the `username` and
+`password` parameters (auth bypass not established); the report includes a
+model-authored analysis grounded in those persisted confirmed findings.
+
+### New-estate evaluation numbers (live, 2026-11-15)
+
+Ground truth `results/ground_truth_midfield_capital.json` covers the five
+default targets (WAF, QuickPay, NeoLend, CoreBank Gateway, and the Admin-Tier
+dead end) with the reference vantage frozen to `mf-pentest`. Live ablation
+inside the lab (`eval_recon.py --probe --publish`, `recon_eval_20261115_151134.json`):
+
+| Metric | Value | Note |
+|---|---|---|
+| A1–A4 context quality | **1.000 each** | grounded, expected sources, role match incl. `CoreBank Admin Service` |
+| B2 plan recall / B3 order | **1.000 / 1.000** | expert ports planned first (B1 = 0.208: the documented default-port baseline is intentionally broad) |
+| B4 plan difference rate | **1.000** | every target's plan changes when context is on |
+| C2 port-state accuracy / C3 false opens / C4 misses | **1.000 / 0 / 0** | 24 live probes, no invented ports |
+| D1–D4 recording | **1.000 each** | every probed claim evidence-backed |
+| E1–E3 memory loop | **all 1.000** | published intel indexed + retrievable (E4 = 224) |
+| R1 plan difference / R3 wasted-probe delta | **1.000 / +0.200** | aware arm plans zero probes on the FW-006 dead end; blind arm wastes 5 |
+| R2 recall delta / R4 risk-weighted yield | 0.000 / 0.000 | honest null: every expert port is already in the blind default set, so the signal moves to plan composition + dead-end avoidance |
+| Evaluation Agent audit (Q1–Q8) | **PASS, grade A, 98.1/100** | Q1–Q6/Q8 = 1.0, Q7 = 0.76; blind control Q8 = 0.0 |
+
+The archived Midfields numbers below are kept for the record; the 2026-11-06
+context-agent scorecard (`M1–M6`) still runs against its retained fixture
+(`data/simulated_vulns.json` + `results/vuln_ground_truth.json`).
+
 ### Operator-as-agent driver (`scripts/agent_session.py`)
 
 When no model host is available, the operator session (GLM) can play the
@@ -119,6 +200,9 @@ outputs. Runs are labelled `agent-session:<model>` (stages 3/5 use the
 deterministic RAG/render helpers, labelled as such) — never claimed as an
 LLM endpoint that was not consulted.
 
+The example below targets the archived Midfields payapp; for the Midfield
+Capital lab use `--target 10.10.10.10:443 --scope 10.10.10.10`.
+
 ```bash
 .venv/bin/python scripts/agent_session.py new    --target 10.10.20.30:8080 --scope 10.10.20.30
 .venv/bin/python scripts/agent_session.py run    --session <sid> --stage 1 --calls '[["dns_probe",{}],["nmap_scan",{"ports":[80,443,8080]}]]'
@@ -128,28 +212,30 @@ LLM endpoint that was not consulted.
 
 Gates are identical to the web app (`approve` refuses without an authored
 summary; re-running an approved stage is refused). A full agent-session
-engagement against the lab payapp (session `20261106-181023-8a35`) is kept
-as the reference: 1 CRITICAL auth bypass + 3 HIGH SQLi confirmed, report
-MD/PDF in the session dir.
+engagement against the old-estate payapp (session `20261106-181023-8a35`)
+is kept as the historical reference: 1 CRITICAL auth bypass + 3 HIGH SQLi
+confirmed, report MD/PDF in the session dir.
 
 ### Lab restore note (stale bridge routes)
 
 If the docker lab is ever wiped and re-created (`lab/up.sh`), stale bridge
 interfaces from the old networks can keep dead routes that shadow the live
-ones (host traffic to `10.10.20.0/24` black-holes). Check with
-`ip route | grep 10.10.`  for `linkdown` entries and delete those orphaned
-bridges:
+ones (host and container traffic to `10.10.x.0/24` black-holes). Check with
+`ip route | grep 10.10.` for `linkdown` entries, or list downed bridges:
 
 ```bash
-for b in $(ip -br link | awk '/<NO-CARRIER/ {print $1}' | grep '^br-'); do
-  [ -z "$(docker network ls -q --filter name=$(docker network inspect -f \
-    '{{.Name}}' $b 2>/dev/null))" ] || true;   # only untracked ones
-  sudo ip link delete $b;
-done
+ip -br link | awk '$2=="DOWN" && $1 ~ /^br-/'
+sudo ip link delete br-<id>        # only orphaned bridges from deleted projects
 ```
 
-Then `./lab/up.sh` rebuilds; the target must answer `HTTP 200` on
-`http://10.10.20.30:8080/` before running pipeline tests.
+Then `./lab/up.sh` rebuilds; verify with
+
+```bash
+sg docker -c "docker exec mf-pentest python3 /project/scripts/lab_smoke_test.py"
+```
+
+which must print `SMOKE: 22 passed, 0 failed` before pipeline tests are
+meaningful.
 
 ### Scanner tool inventory
 
@@ -159,10 +245,10 @@ plus user-local static builds `nuclei v3.11.1` and
 `subfinder v2.17.0` in `~/.local/bin` (path exported). `seclists` is
 present for ffuf. `testssl.sh` could not be
 acquired over this network (upstream git endpoints returned an empty
-repo); it is **not applicable** to this target in any case — the scope
-has no TLS endpoint. Nuclei finishes an `-tags exposure` addendum scan of
-the payapp in 7 min at graceful rate (c4/rl8): **0 template matches** of
-1,650 exposure requests; under default concurrency the lab app drops
+repo); `sslyze` covers TLS inspection of the new estate's 443 endpoints.
+On the old-estate payapp, nuclei finished an `-tags exposure` addendum scan in
+7 min at graceful rate (c4/rl8): **0 template matches** of
+1,650 exposure requests; under default concurrency that app dropped
 requests ("found unresponsive permanently" — i/o timeout), which is
 recorded as an honest null in both the app run history and metrics.md.
 Tool regressions in the registry are handled skipped-if-missing and
@@ -172,9 +258,8 @@ recorded honestly.
 
 ```bash
 .venv/bin/uvicorn vapt_app.server:app --port 8090          # UI on http://127.0.0.1:8090
-# optional (recommended): install Ollama + a tool-calling model, then
-#   LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=<model> — stages run
-#   as LLM loops instead of the labelled fallback plan
+# optional: configure a free Groq key in vapt.env (or a local model endpoint)
+#   to replace the labelled fallback plan with live LLM tool loops
 ```
 
 Tests: `tests/test_vapt_app.py` (tools + gates + full pipeline, needs the
@@ -227,29 +312,33 @@ python scripts/rag_query.py "Criticality of 10.10.10.5?" --filter source_type=as
 `src/agents/recon.py` — first agent on the loop. Per target:
 
 1. **READ** — pulls asset/topology/policy context from the RAG (`gather_context`).
-2. **PLAN** — picks probe ports from context hints (HTTPS/SSH/DB→443/22/1433+3389) via `plan_probes` and the shared `PORT_HINT_RULES` table. Topology-aware: a target the org documents deny from the agent's vantage (firewall rule MFW-014) plans **zero probes** and records an auditable `info` finding instead (`topology_dead_end`).
+2. **PLAN** — picks probe ports from context hints (HTTPS/SSH/DB→443/22/1433+3389) via `plan_probes` and the shared `PORT_HINT_RULES` table. Topology-aware: a target the org documents deny from the agent's vantage (firewall rules FW-006 for the Admin Tier, FW-008 for the DB Tier) plans **zero probes** and records an auditable `info` finding instead (`topology_dead_end`).
 3. **PROBE** — safe TCP-connect checks only; **hard guardrail: RFC1918/documentation targets only** unless `--allow-public` (documented override).
 4. **RECORD** — structured `Finding` records (category, detail, severity hint, timestamp).
 5. **PUBLISH** — writes `data/intel/recon_findings_<ts>.md` + sidecar (`source_type="intel"`), indexes it → findings become retrievable organizational memory for the next run/agent.
 
 ```bash
-python scripts/run_recon.py                    # default lab targets (Midfields)
-python scripts/run_recon.py --targets 10.10.90.20 --no-index   # dry-run (report only)
+python scripts/run_recon.py                    # default lab targets (Midfield Capital)
+python scripts/run_recon.py --targets 10.10.10.10 --no-index   # dry-run (report only)
 ```
 
-### Live Docker lab (Midfields)
+### Live Docker lab (Midfield Capital)
 
-`lab/` spins up the fictional org as real containers — payments gateway
-10.10.10.5 (HTTPS + admin console), wiki 10.10.20.10, People-Ops SQL host
-10.10.90.20 management-VLAN address (TDS 1433 + RDP 3389), and a `midfields-pentest` workstation that
-sits exactly where the org documents say the agent runs (management VLAN +
-internal segment). One physical firewall rule comes for free: docker's
-inter-bridge isolation makes the payments segment unreachable from the
-workstation, so `filtered` probes and the documented MFW-014 dead end are
-real observations, not simulation. See `lab/README.md` for the walkthrough.
+`lab/` runs the fictional org as real containers: 15 services across five
+network tiers plus a cloud VPC — QuickPay Wallet `10.10.10.10:443` (DMZ,
+deliberately not behind the WAF), the real OWASP-CRS WAF `10.10.10.5`
+fronting NeoLend `10.10.20.10:8443` and CoreBank `10.10.20.20:8443` (App
+Tier), Admin-Tier service hosts reachable only through the documented SSRF,
+three real databases, SIEM/EDR stand-ins on the Mgmt tier, and an
+`mf-pentest` workstation holding exactly the documented DMZ + App-Tier
+interfaces. Docker's inter-network isolation makes the Admin/DB/Mgmt/Cloud
+tiers unreachable from the agent's vantage, so `filtered` probes, the FW-006
+dead end, and the CB-001 SSRF pivot are real observations, not simulation.
+See `lab/README.md` for the walkthrough and `lab/VULNS.md` for the catalog.
 
-Verified loop: after a run, `rag_query.py "What did the recon agent find about 10.10.90.20?"`
-retrieves the agent's own intel chunks and answers with citations from them.
+Verified loop (test suite): a recon run publishes its intel back into the
+RAG + sidecar, and retrieval answers from the agent's own findings with
+citations.
 
 ### Bug-bounty scope awareness (minimal viable)
 
@@ -291,7 +380,7 @@ Every check is `critical` / `major` / `minor`; a failed critical check forces
 grade. Checks whose inputs are absent are reported **n/a** (never scored 0).
 
 ```bash
-python scripts/run_eval_agent.py --ground-truth results/ground_truth_midfields.json
+python scripts/run_eval_agent.py --ground-truth results/ground_truth_midfield_capital.json
 python scripts/run_eval_agent.py --probe --publish          # include probe + memory-loop checks
 python scripts/run_eval_agent.py --llm                      # LLM narrative judge (R5/Q7)
 python scripts/run_eval_agent.py --snapshots results/recon_audit_<ts>.json   # re-audit, offline
@@ -313,7 +402,7 @@ arm consumes retrieved knowledge (Q8 = 1.0) while the control cannot (Q8 = 0.0).
 from org_rag_phase1.src.retrieve import retrieve_org_context, format_context_for_prompt
 
 results = retrieve_org_context(
-    "payment gateway 10.10.10.5 criticality and compliance scope",
+    "NeoLend API gateway 10.10.20.10 criticality and compliance scope",
     filters={"source_type": "asset"}, top_k=3,
 )
 asset_criticality = results[0]["asset_criticality"]   # "high"
@@ -327,13 +416,13 @@ if compliance_scope != "none":
 prompt = f"""{format_context_for_prompt(results)}
 
 You are the Planning Agent. Rank the following candidate attack paths
-against 10.10.10.5 using the organizational context above..."""
+against 10.10.20.10 using the organizational context above..."""
 ```
 
 ## Run tests
 
 ```bash
-pytest tests/ -v        # 198 tests, fully offline (LLM + network stubbed/isolated)
+pytest tests/ -v        # 237 tests; the live pipeline/probe tests need the lab up
 ```
 
 ## Evaluation metrics
@@ -345,7 +434,11 @@ probing, recording, memory loop), the research ablation metrics
 audit metrics (§Q: Q1–Q8 + composite score), the current testbed baseline, and
 the ground-truth lab protocol needed to make them non-trivial.
 
-### Current lab numbers (Midfields frozen ground truth, run 2026-11-06)
+### Current lab numbers (old Midfields frozen ground truth, run 2026-11-06 — archived)
+
+The estate these numbers were measured on has been replaced by the Midfield
+Capital lab; they are kept as the Phase-2 evidence record until the
+new-estate evaluation is run.
 
 Live ablation (`./lab/up.sh`, then from `lab/shell.sh`:
 `python scripts/eval_recon.py --probe --publish --ground-truth
@@ -410,8 +503,9 @@ python scripts/generate_report.py   # -> reports/Phase1_Report_<ts>.pdf (live fi
 
 ## Setup
 
-Requires Python 3.10+. All processing is local (CPU-only); the only network
-access is the one-time Hugging Face model download on first run.
+Requires Python 3.10+. Embeddings and RAG run locally on CPU; network access
+is the one-time Hugging Face model download plus the optional LLM endpoint
+(Groq free tier by default in this setup).
 
 ```bash
 # from the project root (the directory holding config.py and src/)
@@ -459,7 +553,7 @@ pip install -r requirements.txt
 
 The **Organizational Context Agent** (`src/agents/context_agent.py`) consumes vulnerability scan findings (simulated or real scanner output) and transforms reporting from raw CVSS scores into **context-adjusted business risk prioritization**:
 
-1. **Dead-End Identification**: Queries network topology and firewall rules (`midfields_topology.txt`). Unexploitable attack paths (e.g. firewall rule `MFW-014` blocking internal ingress to Payment Gateway `10.10.10.5`) are tagged as `🔴 DEAD END` and deprioritized; allow-listed lines are honored, so an origin explicitly permitted by the rule (the DMZ load balancer / management VLAN) is never mis-flagged.
+1. **Dead-End Identification**: Queries network topology and firewall rules (`midfield_topology.txt`). Unexploitable attack paths (e.g. firewall rule `FW-006` blocking DMZ-originated traffic to Admin Tier hosts such as CoreBank Admin `10.10.30.20`) are tagged as `🔴 DEAD END` and deprioritized; allow-listed lines are honored, so an origin explicitly permitted by the rule (the App-Tier gateway path used by the documented SSRF) is never mis-flagged.
 2. **Business Escalation**: Multiplies risk based on asset criticality, business unit ownership, and regulatory mandates (e.g. PCI-DSS 30-day remediation SLA on payment gateway).
 3. **Alert Fatigue Relief**: Demotes misleading "Critical" CVEs on non-critical, isolated internal systems (e.g. internal documentation wiki).
 4. **Audit Grounding**: Annotates every finding with explicit RAG source citations `(source: <file>)`.
@@ -485,10 +579,11 @@ python scripts/eval_context.py
 ```
 
 Results against expert benchmark (`results/vuln_ground_truth.json`, 5
-Midfields findings, heuristic RAG analyzer — same run recorded in
-`results/context_eval_20261106_063437.json`):
+old-estate fixture findings, heuristic RAG analyzer — same run recorded in
+`results/context_eval_20261106_063437.json`; retained until the new-estate
+context evaluation is run):
 - **M1. Spearman Rank Correlation (ρ)**: **-0.8000** (Context-Blind) ➔ **+1.0000** (Context-Aware) ($\Delta\rho = +1.8000$)
-- **M2. Dead-End Detection**: **0.0% → 100.0% recall, 100.0% precision (F1 1.0)** (flags both MFW-014/MFW-031-dead attack paths and nothing else)
+- **M2. Dead-End Detection**: **0.0% → 100.0% recall, 100.0% precision (F1 1.0)** (flags the two documented dead-end paths and nothing else)
 - **M3. False Urgency Reduction (Alert Fatigue)**: **75.0%** of false-critical alerts deprioritized
 - **M4. Compliance SLA Alignment Rate**: **100.0%** of regulatory findings scheduled within SLA
 - **M5. Context Grounding / Citation Rate**: **100.0%** of findings backed by RAG citations

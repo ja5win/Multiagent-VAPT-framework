@@ -1,0 +1,100 @@
+{
+ "report_md": "/home/j4zzer/Downloads/MultiAgent_VAPT/Context-aware-VAPT/data/pipeline/20261118-160301-38e2/report_20261118-160301-38e2.md",
+ "report_pdf": "/home/j4zzer/Downloads/MultiAgent_VAPT/Context-aware-VAPT/data/pipeline/20261118-160301-38e2/report_20261118-160301-38e2.pdf",
+ "kb_hits": {
+  "remediation": [
+   {
+    "source": "midfield_roe_authorization.txt",
+    "type": "policy",
+    "text": "Test credentials: all applications use seeded test accounts documented in\nthe lab setup scripts, never reused across environments; the NeoLend\nadmin JWT secret and CoreBank internal network policy are lab-only\nvalues. Staff/admin credentials are NOT provisioned to testers.\n\nSensitive data handling: all lab data is synthetic/seeded test data \u2014 no\nreal PII, payment data or financial records exist. D"
+   },
+   {
+    "source": "midfield_policy_security.txt",
+    "type": "policy",
+    "text": "Acceptable use policy: company systems for business purposes; no\ncredential sharing; no disabling of EDR/monitoring agents; mandatory\nreporting of suspected security incidents within 1 hour of discovery.\n\nIncident response policy: severity-tiered response (Sev1-Sev4). Any\nconfirmed unauthorized access to the Admin Tier or DB Tier is automatically\nSev1 and triggers the escalation matrix regardless "
+   },
+   {
+    "source": "midfield_edr_config.txt",
+    "type": "policy",
+    "text": "Detection rule examples (illustrative):\n- unexpected-child-process: flags a web server process (nginx, node,\n  python/flask) spawning a shell; applies to App/Admin tier; severity\n  high.\n- unusual-outbound-connection: flags an internal service host initiating\n  a connection to a host/port outside its documented dependency list\n  (for example an App Tier host connecting directly to the DB Tier on a"
+   },
+   {
+    "source": "midfield_roe_authorization.txt",
+    "type": "policy",
+    "text": "Midfield Capital \u2014 rules of engagement, scope of work and authorization\n(engagement-specific; mandatory).\n\nRules of engagement:\n- Testing is authorized ONLY against the hosts listed in the asset\n  inventory, all of which exist solely within the self-hosted academic lab\n  environment.\n- No testing, scanning or exploitation activity may target any system\n  outside the documented IP ranges: 10.10.10."
+   },
+   {
+    "source": "midfield_edr_config.txt",
+    "type": "policy",
+    "text": "Midfield Capital \u2014 EDR configuration detail (detection context for\nprioritization).\n\nEDR coverage map:\n- mf-waf-01 (DMZ): NO agent \u2014 gap tracked MF-2026-098.\n- mf-quickpay-01 (DMZ): NO agent \u2014 gap tracked MF-2026-098.\n- mf-neolend-api-01 (App Tier): agent installed, full coverage.\n- mf-corebank-gw-01 (App Tier): agent installed, full coverage.\n- mf-neolend-admin-01 (Admin Tier): agent installed, f"
+   },
+   {
+    "source": "midfield_roe_authorization.txt",
+    "type": "policy",
+    "text": "Test credentials: all applications use seeded test accounts documented in\nthe lab setup scripts, never reused across environments; the NeoLend\nadmin JWT secret and CoreBank internal network policy are lab-only\nvalues. Staff/admin credentials are NOT provisioned to testers.\n\nSensitive data handling: all lab data is synthetic/seeded test data \u2014 no\nreal PII, payment data or financial records exist. D"
+   },
+   {
+    "source": "midfield_edr_config.txt",
+    "type": "policy",
+    "text": "Detection rule examples (illustrative):\n- unexpected-child-process: flags a web server process (nginx, node,\n  python/flask) spawning a shell; applies to App/Admin tier; severity\n  high.\n- unusual-outbound-connection: flags an internal service host initiating\n  a connection to a host/port outside its documented dependency list\n  (for example an App Tier host connecting directly to the DB Tier on a"
+   },
+   {
+    "source": "midfield_edr_config.txt",
+    "type": "policy",
+    "text": "Prioritization implication: a finding on mf-waf-01 or mf-quickpay-01 has\nZERO endpoint detection visibility if exploited (both DMZ hosts lack\nagents). Equivalent-severity findings on App/Admin tier hosts would at\nleast be detectable in progress. All else equal, an uncovered DMZ host\nfinding warrants higher urgency than a covered App/Admin host finding.\nAny exploitation attempt that triggers these "
+   },
+   {
+    "source": "midfield_roe_authorization.txt",
+    "type": "policy",
+    "text": "Scope of work: in scope are all three applications (QuickPay Wallet,\nNeoLend, CoreBank Gateway) and their supporting infrastructure as listed\nin the asset inventory. Out of scope: the cloud DR VPC's underlying\nprovider infrastructure (only the documented backup/log flow is in scope\nfor context purposes).\n\nAuthorization: the engagement is authorized as an academic project\nevaluation (VAPT Multi-Age"
+   }
+  ],
+  "compliance": [
+   {
+    "source": "midfield_policy_compliance.txt",
+    "type": "policy",
+    "text": "Midfield Capital \u2014 compliance framework mapping (for report generation).\n\n- PCI-DSS: applies to QuickPay Wallet (mf-quickpay-01, 10.10.10.10) and\n  CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20) (cardholder /\n  transaction data paths).\n- ISO 27001: company-wide ISMS scope, all tiers.\n- SOC 2: applies to NeoLend (mf-neolend-api-01, 10.10.20.10) and CoreBank\n  (customer financial data handling).\n"
+   },
+   {
+    "source": "midfield_policy_security.txt",
+    "type": "policy",
+    "text": "Acceptable use policy: company systems for business purposes; no\ncredential sharing; no disabling of EDR/monitoring agents; mandatory\nreporting of suspected security incidents within 1 hour of discovery.\n\nIncident response policy: severity-tiered response (Sev1-Sev4). Any\nconfirmed unauthorized access to the Admin Tier or DB Tier is automatically\nSev1 and triggers the escalation matrix regardless "
+   },
+   {
+    "source": "midfield_roe_authorization.txt",
+    "type": "policy",
+    "text": "Test credentials: all applications use seeded test accounts documented in\nthe lab setup scripts, never reused across environments; the NeoLend\nadmin JWT secret and CoreBank internal network policy are lab-only\nvalues. Staff/admin credentials are NOT provisioned to testers.\n\nSensitive data handling: all lab data is synthetic/seeded test data \u2014 no\nreal PII, payment data or financial records exist. D"
+   },
+   {
+    "source": "midfield_policy_security.txt",
+    "type": "policy",
+    "text": "Midfield Capital \u2014 information security, data classification, acceptable\nuse and incident response policies (summary).\n\nInformation security policy: least-privilege access by default; mandatory\nencryption in transit (TLS 1.2+) and at rest for customer financial data;\nquarterly access reviews; mandatory security review before any new\ninternet-facing endpoint is deployed. Known deviation: the QuickP"
+   }
+  ],
+  "asset": [
+   {
+    "source": "midfield_app_quickpay.txt",
+    "type": "asset",
+    "text": "QuickPay Wallet (mf-quickpay-01, 10.10.10.10:443, DMZ) \u2014 application\narchitecture and known weaknesses.\n\nArchitecture: single PHP 8.1 / MySQL 8 / Apache 2.4 monolith. Browser ->\nApp server -> DB, no internal service boundaries. Product functions:\nconsumer digital wallet, P2P transfers, balance management.\n\nP2P transfer data flow: user browser POSTs /transfer {to_user, amount,\nnote} to the wallet; "
+   },
+   {
+    "source": "midfield_assets_applications.txt",
+    "type": "asset",
+    "text": "Business impact notes: QuickPay Wallet processes cardholder-adjacent wallet\ndata (PCI-DSS relevant). NeoLend handles customer financial data and loan\ndocuments (PCI-DSS / SOC 2 relevant; documents are Restricted data class).\nCoreBank Gateway is the transaction-critical path \u2014 outage blocks revenue\nand any compromise of the Admin services behind it is Sev1 under the\nincident response policy."
+   },
+   {
+    "source": "midfield_app_quickpay.txt",
+    "type": "asset",
+    "text": "Authentication model: server-side session cookies; NO MFA; the legacy\nbuild does NOT set HttpOnly or Secure flags on session cookies. This is a\ntracked, unfixed deviation \u2014 the deployment predates the current security\npolicy version and has not been brought into full compliance (documented\nin the information security policy summary as the explicit reason its risk\nposture differs from NeoLend/CoreB"
+   },
+   {
+    "source": "midfield_assets_applications.txt",
+    "type": "asset",
+    "text": "- MF-A001 mf-waf-01, 10.10.10.5, DMZ, Ubuntu 24.04 / Nginx + ModSecurity,\n  tcp/443. Role: DMZ reverse proxy and WAF control point (OWASP CRS).\n  Criticality: HIGH (security control point). Owner: Platform\n  Security. Last patch review 2026-10. Linked risk items: none open.\n- MF-A002 mf-quickpay-01, 10.10.10.10, DMZ, Ubuntu 22.04 / PHP 8.1 + MySQL 8\n  + Apache 2.4, tcp/443. Role: QuickPay Wallet c"
+   }
+  ]
+ },
+ "summary": "**Executive Summary**  \nDuring the assessment of the QuickPay Wallet host (10.10.10.10) three critical findings were confirmed: (1) public exposure of the Git repository via `/.git/HEAD` and `/.git/config`; (2) a SQL\u2011injection vector in the login form on `/login.php` affecting both the *username* and *password* parameters; and (3) supporting evidence of weak TLS ciphers and a self\u2011signed certificate (low\u2011severity). The exposed Git artifacts disclose internal repository structure and potentially source code, while the SQL\u2011injection allows an attacker to execute arbitrary database commands. Both issues directly threaten the confidentiality and integrity of card\u2011holder\u2011adjacent wallet data processed by QuickPay Wallet, a PCI\u2011DSS\u2011in\u2011scope application with high business impact (see asset context\u202f*midfield_app_quickpay.txt* and *midfield_assets_applications.txt*). Immediate remediation is required to satisfy PCI\u2011DSS secure\u2011coding and data\u2011protection requirements.\n\n**Technical Analysis**  \n\n| Finding | Evidence | Impact | Remediation (from policy guidance) | Compliance Mapping |\n|---------|----------|--------|------------------------------------|--------------------|\n| Exposed `.git/HEAD` | HTTP\u202f200 response containing `ref: refs/heads/main\\n` at `https://10.10.10.10:443/.git/HEAD` (Stage\u202f4 confirmed) | Reveals repository branch information; combined with other Git files can lead to source\u2011code disclosure and credential leakage. | \u2022 Remove the `.git` directory from the web root or configure the web server to deny access to `/.git/*` (policy\u202f*midfield_policy_security.txt*). <br>\u2022 Ensure proper file\u2011system permissions so that the web user cannot read repository metadata. <br>\u2022 Deploy a WAF rule to block requests to hidden VCS paths (policy\u202f*midfield_edr_config.txt*). | PCI\u2011DSS\u202f6.5 \u2013 \u201cImplement secure coding practices and review code for vulnerabilities.\u201d <br>PCI\u2011DSS\u202f3.2 \u2013 \u201cProtect stored cardholder data; source\u2011code exposure can lead to secret leakage.\u201d (derived from *midfield_policy_compliance.txt*). |\n| Exposed `.git/config` | HTTP\u202f200 response beginning with `[core] \u2026` at `https://10.10.10.10:443/.git/config` (Stage\u202f4 confirmed) | Discloses repository configuration, remote URLs, and potentially credential helpers. | Same steps as above; additionally audit the config for hard\u2011coded secrets and rotate any exposed credentials. | Same PCI\u2011DSS references as above. |\n| SQL\u2011Injection on `password` parameter | SQL error \u201cyou have an error in your sql syntax\u2026\u201d after injecting a single quote into `password` at `/login.php` (Stage\u202f4 confirmed) | Allows an attacker to manipulate the authentication query, potentially bypass login or extract data. | \u2022 Refactor the login code to use prepared statements / parameterized queries (policy\u202f*midfield_policy_security.txt*). <br>\u2022 Validate and sanitize all input fields; enforce length and character whitelists. <br>\u2022 Deploy a WAF rule to detect classic SQLi payloads (policy\u202f*midfield_edr_config.txt*). | PCI\u2011DSS\u202f6.5 \u2013 \u201cValidate all input and use parameterized queries.\u201d <br>PCI\u2011DSS\u202f10.2 \u2013 \u201cTrack and monitor all access to network resources and cardholder data.\u201d (policy\u202f*midfield_policy_compliance.txt*). |\n| SQL\u2011Injection on `username` parameter | Same SQL error observed when probing `username` at `/login.php` (Stage\u202f4 confirmed) | Same impact as above; attacker can enumerate valid usernames or bypass authentication. | Apply the same remediation steps as for the `password` field. | Same PCI\u2011DSS references as above. |\n\n**Remediation & Compliance Interpretation**  \nThe remediation guidance retrieved from Midfield\u2019s security policy documents (*midfield_policy_security.txt*, *midfield_edr_config.txt*) emphasizes hardening the web server, removing VCS artifacts, and enforcing secure coding practices. Implementing these controls will bring the environment into compliance with the PCI\u2011DSS requirements listed in *midfield_policy_compliance.txt* (requirements\u202f6.5 and\u202f3.2 for code protection, and\u202f10.2 for monitoring).  \n\n**Business Impact Context**  \nQuickPay Wallet is a DMZ\u2011exposed PHP monolith that processes card\u2011holder\u2011adjacent wallet data, classified as high\u2011criticality and PCI\u2011DSS in scope (*midfield_app_quickpay.txt*; *midfield_assets_applications.txt*). A breach of source code or successful SQL injection could lead to unauthorized access to payment data, regulatory fines, and loss of customer trust. The host\u2019s role as a public\u2011facing payment gateway amplifies the risk, making rapid remediation essential.\n\n**Caveats**  \n- The weak TLS\u20111.0/1.1 cipher suites and self\u2011signed certificate were observed but are low\u2011severity; they should be upgraded to TLS\u202f1.2/1.3 with strong ciphers as part of a broader hardening effort.  \n- No additional findings (e.g., server\u2011status leakage) were confirmed beyond the listed items.  \n\n**Next Steps**  \nApply the remediation actions above, verify that `.git` directories are no longer accessible, and retest the login endpoint for SQL injection. Once mitigated, the engagement can progress to the final reporting stage.",
+ "narrative": "**Executive Summary**  \nDuring the assessment of the QuickPay Wallet host (10.10.10.10) three critical findings were confirmed: (1) public exposure of the Git repository via `/.git/HEAD` and `/.git/config`; (2) a SQL\u2011injection vector in the login form on `/login.php` affecting both the *username* and *password* parameters; and (3) supporting evidence of weak TLS ciphers and a self\u2011signed certificate (low\u2011severity). The exposed Git artifacts disclose internal repository structure and potentially source code, while the SQL\u2011injection allows an attacker to execute arbitrary database commands. Both issues directly threaten the confidentiality and integrity of card\u2011holder\u2011adjacent wallet data processed by QuickPay Wallet, a PCI\u2011DSS\u2011in\u2011scope application with high business impact (see asset context\u202f*midfield_app_quickpay.txt* and *midfield_assets_applications.txt*). Immediate remediation is required to satisfy PCI\u2011DSS secure\u2011coding and data\u2011protection requirements.\n\n**Technical Analysis**  \n\n| Finding | Evidence | Impact | Remediation (from policy guidance) | Compliance Mapping |\n|---------|----------|--------|------------------------------------|--------------------|\n| Exposed `.git/HEAD` | HTTP\u202f200 response containing `ref: refs/heads/main\\n` at `https://10.10.10.10:443/.git/HEAD` (Stage\u202f4 confirmed) | Reveals repository branch information; combined with other Git files can lead to source\u2011code disclosure and credential leakage. | \u2022 Remove the `.git` directory from the web root or configure the web server to deny access to `/.git/*` (policy\u202f*midfield_policy_security.txt*). <br>\u2022 Ensure proper file\u2011system permissions so that the web user cannot read repository metadata. <br>\u2022 Deploy a WAF rule to block requests to hidden VCS paths (policy\u202f*midfield_edr_config.txt*). | PCI\u2011DSS\u202f6.5 \u2013 \u201cImplement secure coding practices and review code for vulnerabilities.\u201d <br>PCI\u2011DSS\u202f3.2 \u2013 \u201cProtect stored cardholder data; source\u2011code exposure can lead to secret leakage.\u201d (derived from *midfield_policy_compliance.txt*). |\n| Exposed `.git/config` | HTTP\u202f200 response beginning with `[core] \u2026` at `https://10.10.10.10:443/.git/config` (Stage\u202f4 confirmed) | Discloses repository configuration, remote URLs, and potentially credential helpers. | Same steps as above; additionally audit the config for hard\u2011coded secrets and rotate any exposed credentials. | Same PCI\u2011DSS references as above. |\n| SQL\u2011Injection on `password` parameter | SQL error \u201cyou have an error in your sql syntax\u2026\u201d after injecting a single quote into `password` at `/login.php` (Stage\u202f4 confirmed) | Allows an attacker to manipulate the authentication query, potentially bypass login or extract data. | \u2022 Refactor the login code to use prepared statements / parameterized queries (policy\u202f*midfield_policy_security.txt*). <br>\u2022 Validate and sanitize all input fields; enforce length and character whitelists. <br>\u2022 Deploy a WAF rule to detect classic SQLi payloads (policy\u202f*midfield_edr_config.txt*). | PCI\u2011DSS\u202f6.5 \u2013 \u201cValidate all input and use parameterized queries.\u201d <br>PCI\u2011DSS\u202f10.2 \u2013 \u201cTrack and monitor all access to network resources and cardholder data.\u201d (policy\u202f*midfield_policy_compliance.txt*). |\n| SQL\u2011Injection on `username` parameter | Same SQL error observed when probing `username` at `/login.php` (Stage\u202f4 confirmed) | Same impact as above; attacker can enumerate valid usernames or bypass authentication. | Apply the same remediation steps as for the `password` field. | Same PCI\u2011DSS references as above. |\n\n**Remediation & Compliance Interpretation**  \nThe remediation guidance retrieved from Midfield\u2019s security policy documents (*midfield_policy_security.txt*, *midfield_edr_config.txt*) emphasizes hardening the web server, removing VCS artifacts, and enforcing secure coding practices. Implementing these controls will bring the environment into compliance with the PCI\u2011DSS requirements listed in *midfield_policy_compliance.txt* (requirements\u202f6.5 and\u202f3.2 for code protection, and\u202f10.2 for monitoring).  \n\n**Business Impact Context**  \nQuickPay Wallet is a DMZ\u2011exposed PHP monolith that processes card\u2011holder\u2011adjacent wallet data, classified as high\u2011criticality and PCI\u2011DSS in scope (*midfield_app_quickpay.txt*; *midfield_assets_applications.txt*). A breach of source code or successful SQL injection could lead to unauthorized access to payment data, regulatory fines, and loss of customer trust. The host\u2019s role as a public\u2011facing payment gateway amplifies the risk, making rapid remediation essential.\n\n**Caveats**  \n- The weak TLS\u20111.0/1.1 cipher suites and self\u2011signed certificate were observed but are low\u2011severity; they should be upgraded to TLS\u202f1.2/1.3 with strong ciphers as part of a broader hardening effort.  \n- No additional findings (e.g., server\u2011status leakage) were confirmed beyond the listed items.  \n\n**Next Steps**  \nApply the remediation actions above, verify that `.git` directories are no longer accessible, and retest the login endpoint for SQL injection. Once mitigated, the engagement can progress to the final reporting stage.",
+ "driver": "llm:openai/gpt-oss-120b"
+}

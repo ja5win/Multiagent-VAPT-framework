@@ -1,0 +1,22 @@
+<!doctype html>
+<html><head><title>NeoLend — Digital Lending</title>
+<style>
+body{background:#0d1117;color:#e6edf3;font-family:system-ui,sans-serif;display:flex;justify-content:center;padding-top:8vh}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:2rem 2.5rem;min-width:360px}
+input{display:block;margin:.5rem 0;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:.4rem .6rem;width:240px}
+button{background:#238636;color:#fff;border:0;border-radius:6px;padding:.5rem 1.2rem;cursor:pointer;margin-top:.6rem}
+pre{white-space:pre-wrap;color:#8b949e;max-width:420px}a{color:#58a6ff}
+</style></head>
+<body>
+<div class="card">
+  <h1>🏦 NeoLend</h1>
+  <p>Digital lending platform — loan applications &amp; document upload.</p>
+  <form onsubmit="return doLogin(event)">
+    <input id="u" placeholder="username" value="alice">
+    <input id="p" type="password" placeholder="password">
+    <button type="submit">Sign in</button>
+  </form>
+  <pre id="out"></pre>
+</div>
+<script src="app.js"></script>
+</body></html>

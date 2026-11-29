@@ -1,0 +1,23 @@
+Midfield Capital — infrastructure asset inventory (CMDB extract).
+
+- MF-A008 mf-quickpay-db-01, 10.10.40.10, DB Tier, MySQL 8 / PostgreSQL
+  equivalent store for the wallet ledger, tcp/5432 internal only.
+  Criticality: MEDIUM. Reachable only from App/Admin tier hosts on DB ports
+  (FW-007); the QuickPay application itself holds the only DMZ-side path.
+- MF-A009 mf-neolend-db-01, 10.10.40.20, DB Tier, PostgreSQL 15,
+  tcp/5432 internal only. Criticality: HIGH. Loan applications and
+  references to Restricted-class loan documents live here.
+- MF-A010 mf-corebank-db-01, 10.10.40.30, DB Tier, PostgreSQL 15,
+  tcp/5432 internal only. Criticality: CRITICAL. Core transaction ledger;
+  nightly encrypted backup ships to the cloud DR VPC.
+- MF-A011 mf-siem-01, 10.10.50.5, Mgmt Tier, Wazuh SIEM,
+  tcp/1514-1515 internal only. Criticality: HIGH (visibility). Collects
+  agent telemetry from App and Admin tier hosts.
+- MF-A012 mf-edr-console-01, 10.10.50.10, Mgmt Tier, EDR management
+  console, tcp/443 internal only. Criticality: HIGH (visibility).
+
+Infrastructure dependencies: DB Tier is reachable only from App Tier and
+Admin Tier hosts on database ports. Management tier accepts agent telemetry
+only (FW-009). The cloud backup path is the nightly job described in the
+cloud DR documentation; blast radius of any credential theft that includes
+the backup service account extends into the cloud DR tier.

@@ -111,17 +111,17 @@ class TestAnswerWithContext:
                     "used_fallback", "model"):
             assert key in result
         # The prompt must embed the real retrieved context, not an empty block.
-        assert "midfields_pci_policy.txt" in capture["prompt"]
+        assert "midfield_policy_compliance.txt" in capture["prompt"]
         assert "Question:" in capture["prompt"]
         assert "No organizational context" not in result["context_block"]
 
     def test_sources_carry_metadata_and_distance(self, indexed, monkeypatch):
         _stub_llm(monkeypatch, capture={})
-        result = answer_with_context("payment compliance", top_k=2)
-        assert len(result["sources"]) == 2
-        src = result["sources"][0]
-        assert src["source_file"] == "midfields_pci_policy.txt"
-        assert src["compliance_scope"] == "PCI-DSS"
+        result = answer_with_context("compliance requirements for card payment systems", top_k=3)
+        assert len(result["sources"]) == 3
+        src = next(s for s in result["sources"]
+                   if s["source_file"] == "midfield_policy_compliance.txt")
+        assert "PCI-DSS" in src["compliance_scope"]
         assert isinstance(src["distance"], float)
         assert src["filtered_fallback"] is False
 
@@ -131,14 +131,14 @@ class TestAnswerWithContext:
         answer_with_context("firewall DMZ restrictions",
                             filters={"source_type": "topology"})
         prompt = capture["prompt"]
-        assert "midfields_topology.txt" in prompt
-        assert "MFW-014" in prompt
-        assert "midfields_pci_policy.txt" not in prompt  # filter actually constrained context
+        assert "midfield_topology.txt" in prompt
+        assert "FW-" in prompt
+        assert "midfield_policy_compliance.txt" not in prompt  # filter actually constrained context
 
     def test_filtered_fallback_flag_propagates(self, indexed, monkeypatch):
         capture: dict = {}
         _stub_llm(monkeypatch, capture)
-        result = answer_with_context("PCI-DSS", filters={"source_type": "intel"},
+        result = answer_with_context("PCI-DSS", filters={"business_unit": "nonexistent"},
                                      use_fallback=True)
         assert result["used_fallback"] is True
         assert all(s["filtered_fallback"] for s in result["sources"])
@@ -147,7 +147,7 @@ class TestAnswerWithContext:
         capture: dict = {}
         _stub_llm(monkeypatch, capture,
                   reply="I don't know — the organizational documents provided do not cover this.")
-        result = answer_with_context("anything", filters={"source_type": "intel"},
+        result = answer_with_context("anything", filters={"business_unit": "nonexistent"},
                                      use_fallback=False)
         assert "No organizational context" in result["context_block"]
         assert result["sources"] == []

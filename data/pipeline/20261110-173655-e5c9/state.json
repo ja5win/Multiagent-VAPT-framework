@@ -12,7 +12,7 @@
   {
    "n": 1,
    "name": "RECON",
-   "status": "awaiting_review",
+   "status": "approved",
    "runs": [
     {
      "started_utc": "2026-11-10T12:08:19Z",
@@ -119,32 +119,117 @@
      "finished_utc": "2026-11-10T12:10:02Z",
      "artifact": "/home/j4zzer/Downloads/MultiAgent  VAPT/Context-aware-VAPT/data/pipeline/20261110-173655-e5c9/stage1_recon.json",
      "driver": "fallback-deterministic"
+    },
+    {
+     "started_utc": "2026-11-18T07:29:50Z",
+     "tool_results": [],
+     "summary": "RECON (deterministic fallback, local model unreachable): ran dns_probe, masscan_sweep, nmap_scan, http_probe; skipped nothing; 6 raw finding(s).",
+     "findings": [
+      {
+       "type": "dns_record",
+       "record_type": "A",
+       "value": "10.10.20.30",
+       "tool": "dns_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 80,
+       "evidence": "tcp/80 did not answer HTTP: OSError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "tls_issue",
+       "host": "10.10.20.30",
+       "port": 443,
+       "issue": "tls_not_inspectable",
+       "evidence": "TLS probe failed: OSError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 443,
+       "evidence": "tcp/443 did not answer HTTP: OSError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 8080,
+       "evidence": "tcp/8080 did not answer HTTP: OSError",
+       "tool": "http_probe"
+      },
+      {
+       "type": "http_unreachable",
+       "host": "10.10.20.30",
+       "port": 8443,
+       "evidence": "tcp/8443 did not answer HTTP: OSError",
+       "tool": "http_probe"
+      }
+     ],
+     "events": [],
+     "finished_utc": "2026-11-18T07:30:07Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent_VAPT/Context-aware-VAPT/data/pipeline/20261110-173655-e5c9/stage1_recon.json",
+     "driver": "fallback-deterministic"
     }
    ],
    "notes": "",
-   "approved_utc": null
+   "approved_utc": "2026-11-18T08:06:43Z"
   },
   {
    "n": 2,
    "name": "SCANNING",
-   "status": "pending",
-   "runs": [],
+   "status": "approved",
+   "runs": [
+    {
+     "started_utc": "2026-11-18T08:06:43Z",
+     "tool_results": [],
+     "summary": "SCANNING (deterministic fallback, local model unreachable): ran web_audit, nuclei_scan, nikto_scan; skipped nothing; 0 raw finding(s).",
+     "findings": [],
+     "events": [],
+     "finished_utc": "2026-11-18T08:07:24Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent_VAPT/Context-aware-VAPT/data/pipeline/20261110-173655-e5c9/stage2_scan.json",
+     "driver": "fallback-deterministic"
+    }
+   ],
    "notes": "",
-   "approved_utc": null
+   "approved_utc": "2026-11-18T08:07:48Z"
   },
   {
    "n": 3,
    "name": "PRIORITIZE",
-   "status": "pending",
-   "runs": [],
+   "status": "approved",
+   "runs": [
+    {
+     "started_utc": "2026-11-18T08:07:48Z",
+     "tool_results": [],
+     "summary": "Prioritization (context-aware). Reachable, business-relevant paths first:\nBlind CVSS-only order would have been: .",
+     "findings": [],
+     "events": [],
+     "finished_utc": "2026-11-18T08:07:50Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent_VAPT/Context-aware-VAPT/data/pipeline/20261110-173655-e5c9/stage3_prioritize.json"
+    }
+   ],
    "notes": "",
-   "approved_utc": null
+   "approved_utc": "2026-11-18T08:07:56Z"
   },
   {
    "n": 4,
    "name": "EXPLOIT",
-   "status": "pending",
-   "runs": [],
+   "status": "awaiting_review",
+   "runs": [
+    {
+     "started_utc": "2026-11-18T08:07:56Z",
+     "tool_results": [],
+     "summary": "EXPLOIT (deterministic fallback, local model unreachable): ran auth_bypass_probe, sqli_probe, sqlmap_check, ffuf_fuzz; skipped nothing; 0 raw finding(s).",
+     "findings": [],
+     "events": [],
+     "finished_utc": "2026-11-18T08:15:19Z",
+     "artifact": "/home/j4zzer/Downloads/MultiAgent_VAPT/Context-aware-VAPT/data/pipeline/20261110-173655-e5c9/stage4_exploit.json",
+     "driver": "fallback-deterministic"
+    }
+   ],
    "notes": "",
    "approved_utc": null
   },

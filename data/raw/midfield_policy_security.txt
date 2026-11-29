@@ -1,0 +1,33 @@
+Midfield Capital — information security, data classification, acceptable
+use and incident response policies (summary).
+
+Information security policy: least-privilege access by default; mandatory
+encryption in transit (TLS 1.2+) and at rest for customer financial data;
+quarterly access reviews; mandatory security review before any new
+internet-facing endpoint is deployed. Known deviation: the QuickPay Wallet
+deployment predates the current policy version and has not been brought
+into full compliance (no WAF coverage, legacy TLS configuration) — this is
+the explicit, documented reason its risk posture differs from
+NeoLend/CoreBank.
+
+Data classification policy:
+- Restricted: full account numbers, loan documents, KYC data. Encrypted at
+  rest, access logged, admin-tier only.
+- Confidential: transaction history, balances. Encrypted at rest,
+  role-based access.
+- Internal: application logs, configuration. Internal network only.
+- Public: marketing pages. No restriction.
+
+Acceptable use policy: company systems for business purposes; no
+credential sharing; no disabling of EDR/monitoring agents; mandatory
+reporting of suspected security incidents within 1 hour of discovery.
+
+Incident response policy: severity-tiered response (Sev1-Sev4). Any
+confirmed unauthorized access to the Admin Tier or DB Tier is automatically
+Sev1 and triggers the escalation matrix regardless of time of day. Mean
+time to acknowledge for Sev1: 15 minutes.
+
+Framework obligations carried by these policies: ISO 27001 (company-wide
+ISMS scope, all tiers), DPDP India (customer personal data handling,
+company-wide), CERT-In (mandatory incident reporting for any confirmed
+breach).

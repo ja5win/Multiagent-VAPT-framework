@@ -1,0 +1,27 @@
+Midfield Capital — cloud DR/backup architecture (context for blast-radius
+reasoning).
+
+The estate runs primarily on-premises (simulated via the lab's Docker
+environment) with a minimal cloud footprint for disaster recovery and
+centralized logging:
+
+- Provider: AWS, simulated locally via an S3-compatible object store
+  (backup store at 172.16.0.10) and a local audit log archive standing in
+  for the centralized logging service.
+- VPC: 172.16.0.0/16, connected to the on-prem network via a site-to-site
+  VPN tunnel ONLY — no direct internet ingress to this VPC from outside
+  the VPN.
+- Contents: nightly encrypted backups of all three DB-tier databases; a
+  long-term audit log archive mirrored from the on-prem SIEM.
+- IAM boundary: cloud access is scoped to backup/log-write service
+  accounts only (backup-service: DB tier -> cloud VPC, scoped correctly);
+  no interactive human access is configured.
+
+Blast-radius rule for prioritization: a vulnerability on any lab host that
+could lead to credential theft — where those credentials include the
+backup service account — would extend impact into the cloud DR tier as
+well. Any finding that touches backup or log-shipping credentials should
+be treated as ELEVATED regardless of its host's local criticality tag.
+The CoreBank CI/CD deploy credential (ci-deploy-corebank) is overscoped
+and reaches Admin tier hosts (MF-RISK-0052), so disclosure of that
+credential through any gateway-level finding is likewise elevated.

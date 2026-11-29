@@ -1,0 +1,38 @@
+Midfield Capital — application asset inventory (CMDB extract).
+
+- MF-A001 mf-waf-01, 10.10.10.5, DMZ, Ubuntu 24.04 / Nginx + ModSecurity,
+  tcp/443. Role: DMZ reverse proxy and WAF control point (OWASP CRS).
+  Criticality: HIGH (security control point). Owner: Platform
+  Security. Last patch review 2026-10. Linked risk items: none open.
+- MF-A002 mf-quickpay-01, 10.10.10.10, DMZ, Ubuntu 22.04 / PHP 8.1 + MySQL 8
+  + Apache 2.4, tcp/443. Role: QuickPay Wallet consumer wallet
+  (P2P transfers, balance management). Criticality: MEDIUM. Product: QuickPay
+  Wallet (consumer digital wallet — P2P transfers, balance management). Owner:
+  Consumer Products Team. Last patch review 2026-07. Linked risk items:
+  MF-2026-114 (no WAF coverage) and MF-2026-098 (no EDR agent).
+- MF-A003 mf-neolend-api-01, 10.10.20.10, App Tier, Ubuntu 24.04 /
+  Node.js 20 + Express, tcp/8443. Role: Digital lending API (loan applications, document upload).
+  Criticality: HIGH. Product: NeoLend (digital lending platform). Owner:
+  Lending Products Team. Patch review 2026-09.
+- MF-A004 mf-corebank-gw-01, 10.10.20.20, App Tier, Ubuntu 24.04 /
+  Python 3.11 + Flask, tcp/8443. Role: CoreBank Gateway transaction API (fraud-check and admin control-plane front).
+  Criticality: CRITICAL. Product: CoreBank Gateway (core transaction processing,
+  fraud-check entry, internal admin control plane front). Owner: Core
+  Platform Team. Patch review 2026-06. Linked risk item: MF-RISK-0042
+  (SSRF exposure).
+- MF-A005 mf-neolend-admin-01, 10.10.30.10, Admin Tier, Ubuntu 24.04 /
+  Node.js 20, tcp/9443. Criticality: HIGH. NeoLend admin approval panel;
+  not internet-reachable.
+- MF-A006 mf-corebank-admin-01, 10.10.30.20, Admin Tier, Ubuntu 24.04 /
+  Python 3.11, tcp/9443. Role: CoreBank Admin Service (transaction overrides).
+  Criticality: CRITICAL. Not internet-reachable.
+- MF-A007 mf-corebank-fraud-01, 10.10.30.21, Admin Tier, Ubuntu 24.04 /
+  Python 3.11, tcp/9444. Criticality: CRITICAL. CoreBank Fraud-Check
+  Service (risk scoring for gateway-initiated calls). Not internet-reachable.
+
+Business impact notes: QuickPay Wallet processes cardholder-adjacent wallet
+data (PCI-DSS relevant). NeoLend handles customer financial data and loan
+documents (PCI-DSS / SOC 2 relevant; documents are Restricted data class).
+CoreBank Gateway is the transaction-critical path — outage blocks revenue
+and any compromise of the Admin services behind it is Sev1 under the
+incident response policy.

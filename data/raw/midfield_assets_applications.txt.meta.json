@@ -1,0 +1,8 @@
+{
+  "source_type": "asset",
+  "business_unit": "finance",
+  "asset_criticality": "high",
+  "compliance_scope": "PCI-DSS",
+  "authority_level": "advisory",
+  "source_file": "midfield_assets_applications.txt"
+}

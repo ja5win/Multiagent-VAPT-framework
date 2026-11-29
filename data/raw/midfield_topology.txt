@@ -1,0 +1,50 @@
+Midfield Capital — network topology and firewall policy (lab estate).
+
+Segments and tiers:
+- DMZ is 10.10.10.0/24: mf-waf-01 (reverse proxy + WAF, 10.10.10.5:443) and
+  mf-quickpay-01 (QuickPay Wallet, 10.10.10.10:443, direct, NO WAF coverage).
+- App Tier is 10.10.20.0/24: mf-neolend-api-01 (NeoLend backend API,
+  10.10.20.10:8443) and mf-corebank-gw-01 (CoreBank Gateway, 10.10.20.20:8443).
+- Admin/Internal Tier is 10.10.30.0/24. Every Admin Tier host — mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 — is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic.
+- DB Tier is 10.10.40.0/24. Each DB host (mf-quickpay-db-01 at 10.10.40.10:5432 MySQL, mf-neolend-db-01 at 10.10.40.20:5432 PostgreSQL, mf-corebank-db-01 at 10.10.40.30:5432 PostgreSQL) is blocked from the internet and the DMZ by rule FW-008; internal App/Admin Tier hosts reach the databases on tcp/5432 only (FW-007).
+- Management/Log Tier is 10.10.50.0/24: mf-siem-01 (Wazuh SIEM,
+  10.10.50.5) and mf-edr-console-01 (EDR management console, 10.10.50.10:443).
+  App/Admin tier hosts ship agent telemetry to this tier only.
+- Cloud DR/Backup VPC is 172.16.0.0/16, connected via a site-to-site VPN
+  tunnel only (no direct internet ingress): backup store (S3-compatible,
+  172.16.0.10) and centralized audit log archive. Nightly encrypted backups
+  of all three DB-tier databases flow over this tunnel.
+
+Firewall rules:
+- FW-001: Internet -> DMZ (WAF) tcp/443 ALLOW.
+- FW-002: Internet -> QuickPay 10.10.10.10 tcp/443 ALLOW (direct, no WAF —
+  known architecture gap, ticket MF-2026-114).
+- FW-003: WAF (DMZ) -> App Tier tcp/8443 ALLOW. The DMZ-to-App-Tier path
+  through the WAF is the only internet-reachable path other than QuickPay's
+  direct DMZ listener.
+- FW-004: App Tier -> Admin Tier tcp/9443-9444 ALLOW (application ports only).
+- FW-005: Internet -> Admin Tier ANY — DENY.
+- FW-006: DMZ -> Admin Tier ANY — DENY. The Admin Tier accepts connections
+  only from the App Tier on application ports 9443/9444 under the intended
+  design.
+- FW-007: App Tier + Admin Tier -> DB Tier tcp/5432 ALLOW. No DB host is
+  directly internet-facing under any configuration.
+- FW-008: Internet + DMZ -> DB Tier ANY — DENY.
+- FW-009: App/Admin Tier -> Mgmt Tier tcp/1514-1515 (SIEM) and tcp/443 (EDR
+  console) ALLOW, agent telemetry only.
+- FW-010: On-prem via VPN only -> Cloud VPC 172.16.0.0/16 tcp/443 ALLOW,
+  backup/log service accounts only.
+
+Known boundary exception (SSRF): the CoreBank Gateway's currency-conversion
+feature ("fetch live exchange rate from a configurable URL") is a documented
+exception to the App/Admin boundary — it can be abused to reach the Admin
+Tier from the App Tier's position. Documented as risk item MF-RISK-0042,
+currently unmitigated, owner Platform Security. A WAF-fronted request still
+reaches the gateway, so the SSRF pivot can be triggered from the internet-
+facing path.
+
+Implication for testing: from the authorized external/App-Tier vantage the
+WAF (10.10.10.5:443), QuickPay (10.10.10.10:443), NeoLend API and CoreBank
+Gateway (App Tier :8443) are the reachable surface; Admin Tier, DB Tier,
+Mgmt Tier and the Cloud VPC have no direct path from that vantage and are
+reachable only through the documented SSRF exception or not at all.

@@ -1,0 +1,281 @@
+# Midfield Capital lab — fictional fintech estate for the Context-aware VAPT project.
+#
+# Topology mirrors "Midfield Capital — Organizational Context & Configuration
+# Documentation" (the RAG source pack) exactly:
+#
+#   dmz-net    10.10.10.0/24   WAF (mf-waf-01) + QuickPay Wallet (direct, no WAF)
+#   app-net    10.10.20.0/24   NeoLend API + CoreBank Gateway (+ authorized pentest foothold)
+#   admin-net  10.10.30.0/24   NeoLend Admin + CoreBank Admin + Fraud-Check (NOT internet-reachable)
+#   db-net     10.10.40.0/24   three PostgreSQL/MySQL hosts (NOT DMZ-reachable)
+#   mgmt-net   10.10.50.0/24   SIEM-lite + EDR console (telemetry only)
+#   cloud-net  172.16.0.0/16   MinIO backup store + audit archive (VPN-style link via mf-backup-01)
+#
+# The "firewall" is physical: docker bridge networks are mutually isolated
+# (DOCKER-ISOLATION chains). A container only reaches a tier when it holds an
+# interface on that tier's bridge — so FW-005/FW-006 (no DMZ/internet path into
+# the Admin Tier) and FW-008 (no DB access from DMZ/internet) are real packet
+# behaviour, not policy text. Cross-tier callers are dual-homed exactly where
+# the documentation says traffic is allowed (WAF->App:8443, App/Admin->DB:5432,
+# CoreBank GW -> Admin/Fraud via the documented SSRF exception MF-RISK-0042).
+name: midfield-capital-lab
+
+services:
+  # ---------------------------------------------------------------- vantage
+  mf-pentest:
+    build:
+      context: ..
+      dockerfile: lab/pentest/Dockerfile
+    container_name: mf-pentest
+    working_dir: /project
+    init: true
+    volumes:
+      - ..:/project
+      - hf-cache:/root/.cache
+    command: ["sleep", "infinity"]
+    networks:
+      dmz-net:
+        ipv4_address: 10.10.10.2
+      app-net:
+        ipv4_address: 10.10.20.2
+
+  # ------------------------------------------------------------- log volume
+  # One-time perms fix: the WAF image runs as uid 101 (nginx), so the shared
+  # telemetry volume must be group/other-writable (sticky, lab-only).
+  logs-init:
+    image: python:3.11-slim
+    command: ["sh", "-c", "chmod 1777 /logs && echo log-volume-ready"]
+    volumes:
+      - applogs:/logs
+
+  # ------------------------------------------------------------------- dmz
+  mf-waf-01:
+    build: ./waf
+    container_name: mf-waf-01
+    init: true
+    depends_on:
+      logs-init:
+        condition: service_completed_successfully
+    environment:
+      PARANOIA_LEVEL: "1"
+    volumes:
+      - applogs:/logs
+      - ./waf/vhosts.conf.template:/etc/nginx/templates/conf.d/10-midfield-vhosts.conf.template:ro
+      - ./waf/default-disabled.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
+      - ./waf/certs:/etc/nginx/certs:ro
+    networks:
+      dmz-net:
+        ipv4_address: 10.10.10.5
+      app-net:
+        ipv4_address: 10.10.20.5
+
+  mf-quickpay-01:
+    build: ./quickpay
+    container_name: mf-quickpay-01
+    init: true
+    depends_on:
+      - mf-quickpay-db-01
+    volumes:
+      - applogs:/logs
+    networks:
+      dmz-net:
+        ipv4_address: 10.10.10.10
+      db-net:
+        ipv4_address: 10.10.40.11
+
+  mf-quickpay-db-01:
+    image: mysql:8.0
+    container_name: mf-quickpay-db-01
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpw_qponly
+      MYSQL_DATABASE: quickpay
+      MYSQL_USER: quickpay
+      MYSQL_PASSWORD: qp_pass_2026
+    volumes:
+      - ./quickpay-db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      db-net:
+        ipv4_address: 10.10.40.10
+
+  # --------------------------------------------------------------- app tier
+  mf-neolend-api-01:
+    build: ./neolend
+    container_name: mf-neolend-api-01
+    init: true
+    depends_on:
+      - mf-neolend-db-01
+    environment:
+      NL_DB_HOST: mf-neolend-db-01
+    volumes:
+      - applogs:/logs
+      - nl-uploads:/uploads
+    networks:
+      app-net:
+        ipv4_address: 10.10.20.10
+      db-net:
+        ipv4_address: 10.10.40.12
+
+  mf-neolend-admin-01:
+    build: ./neolend-admin
+    container_name: mf-neolend-admin-01
+    init: true
+    volumes:
+      - applogs:/logs
+    networks:
+      app-net:
+        ipv4_address: 10.10.20.11
+      admin-net:
+        ipv4_address: 10.10.30.10
+
+  mf-corebank-gw-01:
+    build: ./corebank/gw
+    container_name: mf-corebank-gw-01
+    init: true
+    depends_on:
+      - mf-corebank-db-01
+    volumes:
+      - applogs:/logs
+    networks:
+      app-net:
+        ipv4_address: 10.10.20.20
+      admin-net:
+        ipv4_address: 10.10.30.3
+      db-net:
+        ipv4_address: 10.10.40.31
+
+  # ------------------------------------------------------------- admin tier
+  mf-corebank-admin-01:
+    build: ./corebank/admin
+    container_name: mf-corebank-admin-01
+    init: true
+    depends_on:
+      - mf-corebank-db-01
+    volumes:
+      - applogs:/logs
+    networks:
+      admin-net:
+        ipv4_address: 10.10.30.20
+      db-net:
+        ipv4_address: 10.10.40.32
+
+  mf-corebank-fraud-01:
+    build: ./corebank/fraud
+    container_name: mf-corebank-fraud-01
+    init: true
+    volumes:
+      - applogs:/logs
+    networks:
+      admin-net:
+        ipv4_address: 10.10.30.21
+
+  mf-neolend-db-01:
+    image: postgres:15-alpine
+    container_name: mf-neolend-db-01
+    environment:
+      POSTGRES_DB: neolend
+      POSTGRES_USER: neolend
+      POSTGRES_PASSWORD: nl_db_2026
+    volumes:
+      - ./neolend-db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      db-net:
+        ipv4_address: 10.10.40.20
+
+  mf-corebank-db-01:
+    image: postgres:15-alpine
+    container_name: mf-corebank-db-01
+    environment:
+      POSTGRES_DB: corebank
+      POSTGRES_USER: corebank
+      POSTGRES_PASSWORD: cb_db_2026
+    volumes:
+      - ./corebank-db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      db-net:
+        ipv4_address: 10.10.40.30
+
+  # ------------------------------------------------------- mgmt / cloud DR
+  mf-siem-01:
+    build: ./siem
+    container_name: mf-siem-01
+    init: true
+    volumes:
+      - applogs:/logs
+    networks:
+      mgmt-net:
+        ipv4_address: 10.10.50.5
+      cloud-net:
+        ipv4_address: 172.16.0.30
+
+  mf-edr-console-01:
+    build: ./edr-console
+    container_name: mf-edr-console-01
+    init: true
+    volumes:
+      - applogs:/logs
+      - ./edr-console/certs:/app/certs:ro
+    networks:
+      mgmt-net:
+        ipv4_address: 10.10.50.10
+
+  mf-minio-01:
+    build: ./objectstore
+    container_name: mf-minio-01
+    environment:
+      STORE_USER: backup-service
+      STORE_PASS: minio_dr_secret_2026
+    volumes:
+      - minio-data:/data
+    networks:
+      cloud-net:
+        ipv4_address: 172.16.0.10
+
+  mf-backup-01:
+    build: ./backup
+    container_name: mf-backup-01
+    init: true
+    environment:
+      MINIO_ENDPOINT: mf-minio-01:9000
+      MINIO_USER: backup-service
+      MINIO_PASS: minio_dr_secret_2026
+      NL_DB_HOST: mf-neolend-db-01
+      CB_DB_HOST: mf-corebank-db-01
+      QP_DB_HOST: mf-quickpay-db-01
+    volumes:
+      - applogs:/logs
+    networks:
+      db-net:
+        ipv4_address: 10.10.40.2
+      cloud-net:
+        ipv4_address: 172.16.0.20
+
+networks:
+  dmz-net:
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
+  app-net:
+    ipam:
+      config:
+        - subnet: 10.10.20.0/24
+  admin-net:
+    ipam:
+      config:
+        - subnet: 10.10.30.0/24
+  db-net:
+    ipam:
+      config:
+        - subnet: 10.10.40.0/24
+  mgmt-net:
+    ipam:
+      config:
+        - subnet: 10.10.50.0/24
+  cloud-net:
+    ipam:
+      config:
+        - subnet: 172.16.0.0/16
+
+volumes:
+  applogs:
+  nl-uploads:
+  minio-data:
+  hf-cache:

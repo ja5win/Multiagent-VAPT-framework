@@ -334,3 +334,144 @@ stale `linkdown` bridges black-holed host routes → delete orphans + re-up
   commandline — use the `[b]racket` trick (`pkill -f 'vap[t]_app.server'`).
   Server kept running detached via `setsid nohup` so demo durability does
   not depend on the assistant session.
+
+### Final-year report PDF (2026-11-14)
+
+`/home/j4zzer/Downloads/Final Year project/Context_Aware_VAPT_Final_Project_Report.pdf`
+— 40 pages, beginner-friendly English: lab topology (all 5 machines + 4
+networks + MFW-014/031), every planted payapp vulnerability with code
+excerpts, org-RAG knowledge base, all 5 pipeline agents + research memory
+loop, app internals (API/state/SSE), evaluation numbers (Δρ +1.8, dead-ends
+100%, FUR 75%, audit A/98.1), reference artifact excerpts, honesty ledger,
+viva Q&A, glossary, appendices. Built by `scripts/final_year_report.py` from
+`scripts/final_report_content.md` (source of truth kept in-repo).
+Note: the `MultiAgent  VAPT` (double-space) directory was renamed to
+`MultiAgent_VAPT` externally; venv shebangs repaired accordingly.
+
+### Midfield Capital estate rebuild (2026-11-15)
+
+- New estate per the Midfield Capital org docs (directory name ends with a
+  space): 3 product labs / 12 hosts / 5 tiers + cloud VPC, implemented as a
+  15-container compose estate (`lab/docker-compose.yml`, project
+  `midfield-capital-lab`, networks 10.10.10-50.0/24 + 172.16.0.0/16).
+  Old 5-host estate archived to `archive/midfields_lab_v1/`.
+- Apps: QuickPay (PHP/MySQL — SQLi login bypass, stored XSS, IDOR, `.git`,
+  legacy TLS, cookie/header gaps), NeoLend (Node/Express — IDOR, static JWT
+  secret leaked via `/.env`, JWT-forgery admin approve, upload content-type
+  gap, error-based SQLi), CoreBank (Flask gateway → network-origin-trust
+  Admin/Fraud services; SSRF `provider_url` with base64 decode evasion;
+  `.git` leaking overscoped CI credential).
+- WAF is the real `owasp/modsecurity-crs:nginx` (CRS 4.30 / 855 rules /
+  paranoia 1). Verified: naive SQLi → 403; raw internal SSRF URL → 403
+  (CRS 931); base64-encoded URL → 200 and the pivot succeeds — the exact
+  documented compat-quirk story.
+- Telemetry: SIEM-lite rules R1-SSRF / R2-upload-execute / R3-EDR-gap fire
+  on live traffic (R1 also decodes base64); EDR console renders the
+  documented coverage map + live feed (Mgmt tier only). Backup jobs dump
+  all 3 DBs to the S3-compatible store every 900 s (3 snapshots verified).
+  Honest simplifications documented in `lab/VULNS.md`.
+- Verification: `scripts/lab_smoke_test.py` from the pentest vantage —
+  22/22 checks pass (all app findings + WAF behavior + SSRF chain incl.
+  T-1007 admin override). Reachability matrix matches the docs (DMZ/App
+  reachable; Admin/DB/Mgmt/Cloud filtered).
+- RAG: `scripts/build_corpus.py` regenerated 13 docs (39 chunks); topologies
+  reworded so the planner's documented-dead-end detection fires on the new
+  rules (FW-006); `config.py` targets/scopes updated; retrieval validation
+  12/12 (source-file 1.00, keyword 1.00). Port-hint table left as the
+  eval-phase contract (1433/3389 hints still fire from the new corpus; see
+  `tests/test_recon.py`).
+- Tests: old-estate fixtures retargeted (corpus filenames, policy metadata,
+  dead-end target 10.10.30.20/FW-006, QuickPay 10.10.10.10:443 as the live
+  pipeline target, closed-443 host 10.10.20.20, intel source_type now
+  legitimately present). Suite: **217 passed**.
+- Ops gotchas: (a) WAF image runs as uid 101 — `/logs` needs the `logs-init`
+  chmod 1777 and cert keys must be 0644; (b) CRS templates must be mounted
+  under `/etc/nginx/templates/conf.d/`; (c) CoreBank Admin serves TLS-only on
+  9443 — SSRF targets must use `https://`; (d) `&` inside `provider_url`
+  must be %26-encoded or the override action is truncated; (e) after a host
+  reboot, stale DOWN bridges from deleted projects shadow 10.10.x routes
+  (containers unreachable until `sudo ip link delete br-<id>`); the whole
+  estate exited 255 on the reboot and was restarted with `up.sh`.
+- Deferred (per agreed scope): eval ground truth for the new estate, report
+  rewrite (the 40-page PDF still describes the old estate), UI/demo prefill
+  examples. The stray `results/recon_eval_20261114_203149.json` is against
+  the old ground truth and will be superseded in the eval phase.
+
+### New-estate evaluation (live, 2026-11-15)
+
+Ground truth: `results/ground_truth_midfield_capital.json` (5 targets: WAF,
+QuickPay, NeoLend, CoreBank Gateway, CoreBank Admin as the FW-006 dead end;
+reference vantage frozen to the `mf-pentest` container). Runs:
+`results/recon_eval_20261115_151134.json`,
+`results/recon_audit_20261115_151204.json/.md`.
+
+- Corpus prep for the eval: asset inventory gained explicit `Role:` lines
+  (the agent's extractor contract), compliance mapping gained system
+  references (`mf-quickpay-01 10.10.10.10`, etc.), and per-kind RAG queries
+  are now filtered by `source_type` with `CONTEXT_TOP_K=12` — deeper fetch
+  + target-mention filter keeps the target's own asset chunk in context on
+  the larger corpus (A1–A4 = 1.000 for all five targets, including the
+  admin-tier role).
+- Live ablation (`eval_recon.py --probe --publish`, 24 probes): B2 recall
+  1.000, B3 order 1.000, B4 plan-difference 1.000; C2 1.000 with 0 false
+  opens and 0 misses; D1–D4 1.000; E1–E3 1.000; R1 1.000; R3 +0.200
+  (blind arm wastes 5 probes on the FW-006 dead end, aware arm zero).
+- Honest nulls: R2 and R4 = 0.000 — on this estate every expert port is
+  already inside the blind default port set, and both arms find the same
+  true opens, so the awareness signal shows up in plan composition
+  (B4 = 1.0), dead-end avoidance (R3) and the audit, not in recall/yield.
+  B1 = 0.208 reflects the intentionally broad documented default-port
+  baseline (6 planned vs 1–2 expert ports).
+- Independent Evaluation Agent: **PASS, grade A, 98.1/100**; aware arm
+  Q1–Q6/Q8 = 1.0, Q7 = 0.76 (heuristic judge); blind control Q8 = 0.0.
+- WAF fidelity fix found by the eval: the stock CRS image vhost exposed
+  8080/8443 (reported as a false-open in the first run). The stock template
+  is now overridden (`lab/waf/default-disabled.conf.template`), so the WAF
+  serves exactly tcp/443 as MF-A001 documents; smoke re-verified 22/22.
+
+### Final-year report rewrite for the new estate (2026-11-15)
+
+- `scripts/final_report_content.md` rewritten top to bottom for Midfield
+  Capital (15 services / 6 networks / FW-001–FW-009 / QP-NL-CB catalog /
+  13-doc corpus / new eval numbers). The previous estate is kept only as a
+  clearly labelled fixture (Experiment 1) and as archived artifact paths.
+- Regenerated PDF: 46 pages at
+  `/home/j4zzer/Downloads/Final Year project /Context_Aware_VAPT_Final_Project_Report.pdf`
+  (note the directory's trailing space, now reflected in OUT_DEFAULT).
+  Verified by text extraction: no stale `Midfields`/`MFW-014`/`10.10.20.30`
+  references outside the labelled archive.
+- Live five-stage verification run `data/pipeline/20261115-210859-daf3`
+  (target `10.10.10.10:443`, fallback driver): stage 1 17 findings / ports
+  80+443; stage 2 `/.git` CRITICAL + nuclei git-config; stage 3 `.git`
+  ranked #1 risk 7.84 with 12 citations; stage 4 SQLi confirmed on
+  `username`+`password` at `/login.php` (HIGH), auth-bypass 401 and sqlmap
+  level-1 miss recorded; stage 5 report MD+PDF with limitations.
+- Three real defects surfaced by the first new-estate runs and fixed:
+  (a) exploit stage hardcoded `/login` — it now derives the login path from
+  the stage-2 form finding (`_endpoints_from_scan`), which is why the
+  verification run confirms QP-001's injection; (b) generated reports used
+  unsorted `context_rows` — the rank table now uses `aware_ranking` so the
+  PDF order matches the judge's order; (c) app/report branding still said
+  "Midfields" — renamed to "Midfield Capital" in `vapt_app/` strings.
+- Test adjustment: the e2e assertion now accepts the confirmed HIGH band
+  (the new estate's confirmations are HIGH SQLi; the old CRITICAL login
+  bypass was estate-specific). `test_vapt_app.py -k full_report_pipeline`
+  passes live in 482 s; affected suite green.
+
+## Project review report (2026-11-18)
+
+- Built the condensed 14-page reviewer-facing report from
+  `docs/review/review_report_content.md` with
+  `scripts/project_review_report.py`: simple cover, page-numbered TOC,
+  topology + pipeline figures from committed `.dot` sources, verification
+  snapshot, corrected firewall table (corpus IDs FW-001…FW-009), evaluation
+  results, defects/limitations and artifact index.
+  Output: `/home/j4zzer/Downloads/Final Year project /Midfield_Capital_Project_Review_Report.pdf`
+  (trailing space is intentional).
+- Diagrams rendered by `scripts/build_review_figures.py` (300 dpi).
+- Review finding: the 46-page technical report's firewall table renumbers
+  FW-004/FW-005/FW-007/FW-008 relative to `data/raw/midfield_topology.txt`;
+  the review report uses the corpus numbering and flags the technical report
+  table for a v1.1 alignment pass.
+- Lab README corrected: the QuickPay DB-leg address (`10.10.40.11`) was
+  misplaced on the `mf-pentest` line; the tester has DMZ + App legs only.

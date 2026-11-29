@@ -1,0 +1,15 @@
+admin/
+admin/login
+admin/login.php
+admin/index.php
+administrator/
+administrator/login
+admin.php
+login
+login.php
+logout
+dashboard
+users
+user/
+settings
+config

@@ -1,4 +1,4 @@
-/* Midfields VAPT — dark ops console */
+/* Midfield Capital VAPT — dark ops console */
 :root {
   --bg: #07090d;
   --panel: #0d1117;
@@ -94,11 +94,18 @@ textarea#gatenotes { width: 100%; height: 64px; margin-top: 10px; resize: vertic
 .review { margin-top: 14px; display: grid; gap: 8px; max-width: 860px; }
 #gate-msg { font-size: 12px; }
 footer { padding: 14px 20px 26px; font-size: 11px; letter-spacing: 1px; }
-.f-row { border-bottom: 1px dashed #1c2735aa; padding: 3px 0; word-break: break-word; }
-.f-sev { float: right; font-size: 11px; }
+.f-row { border-bottom: 1px dashed #1c2735aa; padding: 5px 0; word-break: break-word; }
+.f-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.f-head .f-sev { float: none; margin-left: auto; }
+.f-num { color: var(--green); font-weight: 700; min-width: 1.8em; }
+.f-title { color: var(--txt); font-weight: 600; }
+.f-meta { color: var(--dim); font-size: 11px; margin: 2px 0 0 1.8em; }
+.f-ev { color: var(--txt); font-size: 11.5px; opacity: .85; margin: 2px 0 0 1.8em; }
+.f-sev { font-size: 11px; }
 .sev-LOW { color: var(--dim); } .sev-MEDIUM { color: var(--cyan); }
 .sev-HIGH { color: var(--amber); } .sev-CRITICAL { color: var(--red); }
 a.rep { color: var(--green); }
+.f-report { padding-top: 6px; }
 .err-banner {
   background: #2a1114; border: 1px solid var(--red);
   color: #ffb0b0; border-radius: 6px; padding: 10px 14px;

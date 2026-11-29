@@ -1,0 +1,34 @@
+Midfield Capital — EDR configuration detail (detection context for
+prioritization).
+
+EDR coverage map:
+- mf-waf-01 (DMZ): NO agent — gap tracked MF-2026-098.
+- mf-quickpay-01 (DMZ): NO agent — gap tracked MF-2026-098.
+- mf-neolend-api-01 (App Tier): agent installed, full coverage.
+- mf-corebank-gw-01 (App Tier): agent installed, full coverage.
+- mf-neolend-admin-01 (Admin Tier): agent installed, full coverage.
+- mf-corebank-admin-01 (Admin Tier): agent installed, full coverage.
+- mf-corebank-fraud-01 (Admin Tier): agent installed, full coverage.
+- DB tier hosts: lightweight agent in DB-safe mode, full coverage.
+
+Detection rule examples (illustrative):
+- unexpected-child-process: flags a web server process (nginx, node,
+  python/flask) spawning a shell; applies to App/Admin tier; severity
+  high.
+- unusual-outbound-connection: flags an internal service host initiating
+  a connection to a host/port outside its documented dependency list
+  (for example an App Tier host connecting directly to the DB Tier on a
+  non-standard port, or any host initiating outbound to the internet);
+  applies to App/Admin tier; severity high; directly relevant to
+  SSRF/lateral-movement detection in the CoreBank scenario.
+- file-write-to-upload-directory-then-execute: flags a file written to
+  NeoLend's /uploads path that is subsequently executed or interpreted;
+  applies to the NeoLend host; severity critical.
+
+Prioritization implication: a finding on mf-waf-01 or mf-quickpay-01 has
+ZERO endpoint detection visibility if exploited (both DMZ hosts lack
+agents). Equivalent-severity findings on App/Admin tier hosts would at
+least be detectable in progress. All else equal, an uncovered DMZ host
+finding warrants higher urgency than a covered App/Admin host finding.
+Any exploitation attempt that triggers these rules on covered hosts is
+also expected to surface in the SIEM alert feed.

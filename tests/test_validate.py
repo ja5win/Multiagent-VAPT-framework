@@ -48,20 +48,20 @@ def synthetic_queries():
         {
             "query": "What are the compliance requirements for card payment systems?",
             "filters": None,
-            "expected_source_files": ["midfields_pci_policy.txt"],
-            "expected_keywords": ["PCI-DSS", "cardholder"],
+            "expected_source_files": ["midfield_policy_compliance.txt"],
+            "expected_keywords": ["PCI-DSS", "QuickPay"],
         },
         {
-            "query": "Business criticality of asset 10.10.10.5",
+            "query": "Business criticality of the CoreBank Gateway asset",
             "filters": {"source_type": "asset"},
-            "expected_source_files": ["midfields_assets_payments.txt"],
-            "expected_keywords": ["payments gateway", "high"],
+            "expected_source_files": ["midfield_assets_applications.txt"],
+            "expected_keywords": ["HIGH", "CoreBank"],
         },
         {
             "query": "Firewall rules restricting DMZ access",
             "filters": {"source_type": "topology"},
-            "expected_source_files": ["midfields_topology.txt"],
-            "expected_keywords": ["DMZ", "MFW-014"],
+            "expected_source_files": ["midfield_topology.txt"],
+            "expected_keywords": ["DMZ", "FW-006"],
         },
     ]
 
@@ -69,7 +69,7 @@ def synthetic_queries():
 class TestLoadTestQueries:
     def test_loads_real_test_set(self):
         queries = load_test_queries()
-        assert len(queries) == 5
+        assert len(queries) == 12
         required = {"query", "filters", "expected_source_files", "expected_keywords"}
         assert all(required.issubset(q) for q in queries)
 
@@ -108,10 +108,12 @@ class TestRunValidation:
 
     def test_hit_rates_are_averages(self, indexed):
         queries = [
-            {"query": "payment compliance", "filters": None,
-             "expected_source_files": ["midfields_pci_policy.txt"],
+            {"query": "compliance requirements for card payment systems",
+             "filters": None,
+             "expected_source_files": ["midfield_policy_compliance.txt"],
              "expected_keywords": ["PCI-DSS"]},
-            {"query": "payment compliance", "filters": None,
+            {"query": "compliance requirements for card payment systems",
+             "filters": None,
              "expected_source_files": ["definitely_absent.txt"],
              "expected_keywords": []},
         ]

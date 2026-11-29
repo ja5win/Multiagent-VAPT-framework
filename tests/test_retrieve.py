@@ -83,7 +83,7 @@ class TestRetrieveOrgContext:
     def test_payment_query_hits_policy_with_pci_dss(self, indexed):
         results = retrieve_org_context("compliance requirements for payment systems")
         assert any(
-            r["source_type"] == "policy" and r["compliance_scope"] == "PCI-DSS"
+            "PCI-DSS" in r["compliance_scope"]
             for r in results
         )
 
@@ -106,7 +106,8 @@ class TestRetrieveOrgContext:
         assert all(r["compliance_scope"] in {"PCI-DSS", "GDPR"} for r in results)
 
     def test_no_match_filter_returns_empty(self, indexed):
-        assert retrieve_org_context("anything", filters={"source_type": "intel"}) == []
+        assert retrieve_org_context(
+            "anything", filters={"business_unit": "nonexistent"}) == []
 
     def test_empty_query_raises(self, indexed):
         with pytest.raises(ValueError, match="empty query"):
@@ -127,7 +128,7 @@ class TestRetrieveWithFallback:
 
     def test_filter_miss_falls_back(self, indexed):
         results = retrieve_with_fallback(
-            "PCI-DSS requirements", filters={"source_type": "intel"}, min_results=1
+            "PCI-DSS requirements", filters={"business_unit": "nonexistent"}, min_results=1
         )
         assert results
         assert all(r["filtered_fallback"] is True for r in results)
@@ -142,15 +143,15 @@ class TestRetrieveWithFallback:
 
 class TestFormatContextForPrompt:
     def test_block_structure(self, indexed):
-        results = retrieve_org_context("payment compliance")
+        results = retrieve_org_context("compliance requirements for card payment systems")
         block = format_context_for_prompt(results)
         assert block.startswith("[ORG CONTEXT]")
         assert block.rstrip().endswith("[END ORG CONTEXT]")
-        assert "Source: midfields_pci_policy.txt | Type: policy | Criticality: high" in block
+        assert "Source: midfield_policy_compliance.txt | Type: policy | Criticality: high" in block
         assert "Authority: mandatory | Compliance: PCI-DSS" in block
 
     def test_chunk_text_included(self, indexed):
-        results = retrieve_org_context("payment compliance", top_k=1)
+        results = retrieve_org_context("compliance requirements for card payment systems", top_k=1)
         block = format_context_for_prompt(results)
         assert results[0]["chunk_text"] in block
 

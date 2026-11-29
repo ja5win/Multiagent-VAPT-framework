@@ -1,0 +1,3 @@
+# Intentionally empty replacement for the stock image vhost.
+# MF-A001 documents exactly one service port (tcp/443); the image's default
+# template would otherwise add a server block on 8080/8443.

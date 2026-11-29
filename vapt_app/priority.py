@@ -17,6 +17,7 @@ Outputs:
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 
@@ -25,6 +26,32 @@ from org_rag_phase1.src.retrieve import retrieve_org_context
 
 CRITICALITY_MULTIPLIER = {"high": 2.0, "medium": 1.2, "low": 0.5}
 COMPLIANCE_MULTIPLIER = {"PCI-DSS": 1.5, "GDPR": 1.3}
+
+
+def _bare_host(value: Any) -> str:
+    """Normalize ``https://10.10.10.10:443/x`` and ``10.10.10.10:443`` to a
+    host that matches the asset inventory text."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if "://" in text:
+        parsed = urlsplit(text)
+        return parsed.hostname or text.split("//", 1)[-1].split("/", 1)[0]
+    return text.split("/", 1)[0].rsplit(":", 1)[0]
+
+
+def _port_of(value: Any) -> int:
+    text = str(value or "").strip()
+    if not text:
+        return 0
+    try:
+        if "://" in text:
+            parsed = urlsplit(text)
+            return int(parsed.port or (443 if parsed.scheme == "https" else 80))
+        body = text.split("/", 1)[0]
+        return int(body.rsplit(":", 1)[1]) if ":" in body else 0
+    except (TypeError, ValueError):
+        return 0
 
 
 def _cvss_of(f: dict[str, Any]) -> float:
@@ -87,8 +114,9 @@ def enrich_findings(findings: list[dict[str, Any]], base_agent: OrgContextAgent,
     dead-end status, citations) + EPSS signal when NVD produced a CVE id."""
     enriched = []
     for idx, f in enumerate(findings):
-        target = str(f.get("host") or f.get("target") or default_target)
-        port = int(f.get("port") or 0)
+        raw_target = f.get("host") or f.get("target") or default_target
+        target = _bare_host(raw_target)
+        port = int(f.get("port") or _port_of(raw_target) or 0)
         base = {
             "id": f"PRI-{idx + 1}",
             "cve": f.get("cve") or f.get("cve_id") or "",
@@ -99,6 +127,10 @@ def enrich_findings(findings: list[dict[str, Any]], base_agent: OrgContextAgent,
             "cvss_score": _cvss_of(f),
             "severity": f.get("severity") or "",
             "description": f.get("detail") or f.get("evidence") or "",
+            "path": f.get("path") or "",
+            "evidence": f.get("evidence") or "",
+            "source": f.get("source") or f.get("tool") or "",
+            "url": f.get("url") or "",
             "assumed_origin": f.get("assumed_origin", "management VLAN"),
         }
         enriched.append(base)
@@ -139,12 +171,13 @@ def prioritize(scan_findings: list[dict[str, Any]],
                target: str = "") -> dict[str, Any]:
     """Full agent-3 computation. Never touches the network — EPSS is the one
     outbound call and it degrades to an honest 'unavailable' when offline."""
-    vals = [f for f in scan_findings if isinstance(f, dict)]
+    vals = [f for f in scan_findings
+            if isinstance(f, dict) and f.get("type") != "cve_enrichment"]
     context_agent = OrgContextAgent(context_enabled=True, use_llm=False)
     cves = [str(f.get("cve")) for f in vals if f.get("cve")]
     epss = fetch_epss(cves) if cves else {}
     aware_rows = enrich_findings(vals, context_agent, epss,
-                                 default_target=target)
+                                 default_target=_bare_host(target))
     # observation graph from recon-observed ports stored upstream in the caller
     blind = rank_blind(vals)
     return {

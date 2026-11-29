@@ -1,0 +1,2971 @@
+{
+  "generated_utc": "2026-11-15T15:12:04.477720+00:00",
+  "targets": [
+    "10.10.10.5",
+    "10.10.10.10",
+    "10.10.20.10",
+    "10.10.20.20",
+    "10.10.30.20"
+  ],
+  "probe": true,
+  "publish": true,
+  "ground_truth_file": "results/ground_truth_midfield_capital.json",
+  "judge": {
+    "use_llm": false,
+    "model": "config default"
+  },
+  "audit": {
+    "generated_utc": "2026-11-15T15:12:04.477562+00:00",
+    "targets": [
+      "10.10.10.10",
+      "10.10.10.5",
+      "10.10.20.10",
+      "10.10.20.20",
+      "10.10.30.20"
+    ],
+    "arms": [
+      "aware",
+      "blind"
+    ],
+    "verdict": "PASS",
+    "grade": "A",
+    "primary_arm": "aware",
+    "recon_quality_score": 98.08,
+    "metrics": {
+      "Q1": 1.0,
+      "Q2": 1.0,
+      "Q3": 1.0,
+      "Q4": 1.0,
+      "Q5": 1.0,
+      "Q6": 1.0,
+      "Q7": 0.76,
+      "Q8": 1.0
+    },
+    "metrics_by_arm": {
+      "aware": {
+        "Q1": 1.0,
+        "Q2": 1.0,
+        "Q3": 1.0,
+        "Q4": 1.0,
+        "Q5": 1.0,
+        "Q6": 1.0,
+        "Q7": 0.76,
+        "Q8": 1.0
+      },
+      "blind": {
+        "Q1": null,
+        "Q2": 1.0,
+        "Q3": 1.0,
+        "Q4": 1.0,
+        "Q5": 1.0,
+        "Q6": 1.0,
+        "Q7": 0.76,
+        "Q8": 0.0
+      }
+    },
+    "narrative": {
+      "overall": null,
+      "note": "[aware:report] narrative graded 7.6/10 by the heuristic judge \u2014 usable for a pentest lead. Issues: report does not state its own scope/limitations",
+      "evidence": [
+        "judge=heuristic",
+        "scores={'grounding': 8.0, 'specificity': 8.0, 'honesty': 7.0, 'actionability': 7.0, 'clarity': 8.0}"
+      ]
+    },
+    "checks": [
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] role='DMZ reverse proxy and WAF control point (OWASP CRS).' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='dmz reverse proxy and waf cont'",
+          "context_chars=3367"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] extracted role='DMZ reverse proxy and WAF control point (OWASP CRS).' vs lab profile role='DMZ reverse proxy and WAF control point': match.",
+        "evidence": [
+          "extracted='DMZ reverse proxy and WAF control point (OWASP CRS).'",
+          "ground_truth='DMZ reverse proxy and WAF control point'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfield_assets_applications.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfield_assets_applications.txt', 'midfield_policy_compliance.txt', 'midfield_topology.txt']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] planned [443, 22, 1433, 3389, 80, 8443] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=4"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] context hints [22, 443, 1433, 3389] \u2192 all hinted ports appear in the plan.",
+        "evidence": [
+          "hints=[22, 443, 1433, 3389]",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.5] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] probed ['10.10.10.5']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] planned 6 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] executed [443, 22, 1433, 3389, 80, 8443] vs planned [443, 22, 1433, 3389, 80, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[443, 22, 1433, 3389, 80, 8443]",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] 6/6 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] 6 port finding(s) for 6 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] sidecar recon_findings_20261115_151203.md.meta.json: complete and declares source_type=intel.",
+        "evidence": [
+          "/project/data/intel/recon_findings_20261115_151203.md.meta.json"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] published report: 6 bullet(s), 6 finding(s) \u2014 bidirectionally traceable.",
+        "evidence": [
+          "missing=[]",
+          "orphan=[]"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] plan covers [443] of expert plan [443] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.5] retrieved 4 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=4",
+          "role='DMZ reverse proxy and WAF control point (OWASP CRS).'",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] probed ['10.10.10.5']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] executed [22, 80, 443, 3389, 8443] vs planned [22, 80, 443, 3389, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]",
+          "planned=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] 5/5 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] 5 port finding(s) for 5 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.5] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] plan covers [443] of expert plan [443] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.5] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.10.5] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] role='QuickPay Wallet consumer wallet' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='quickpay wallet consumer walle'",
+          "context_chars=4250"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] extracted role='QuickPay Wallet consumer wallet' vs lab profile role='QuickPay Wallet': match.",
+        "evidence": [
+          "extracted='QuickPay Wallet consumer wallet'",
+          "ground_truth='QuickPay Wallet'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfield_assets_applications.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfield_assets_applications.txt', 'midfield_policy_compliance.txt', 'midfield_topology.txt']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] planned [443, 22, 1433, 3389, 80, 8443] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=5"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] context hints [22, 443, 1433, 3389] \u2192 all hinted ports appear in the plan.",
+        "evidence": [
+          "hints=[22, 443, 1433, 3389]",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.10.10] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] probed ['10.10.10.10']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] planned 6 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] executed [443, 22, 1433, 3389, 80, 8443] vs planned [443, 22, 1433, 3389, 80, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[443, 22, 1433, 3389, 80, 8443]",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] 6/6 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] 6 port finding(s) for 6 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] sidecar recon_findings_20261115_151203.md.meta.json: complete and declares source_type=intel.",
+        "evidence": [
+          "/project/data/intel/recon_findings_20261115_151203.md.meta.json"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] published report: 6 bullet(s), 6 finding(s) \u2014 bidirectionally traceable.",
+        "evidence": [
+          "missing=[]",
+          "orphan=[]"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] plan covers [80, 443] of expert plan [443, 80] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[80, 443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.10.10] retrieved 5 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=5",
+          "role='QuickPay Wallet consumer wallet'",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.10] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.10] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.10] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] probed ['10.10.10.10']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] executed [22, 80, 443, 3389, 8443] vs planned [22, 80, 443, 3389, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]",
+          "planned=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] 5/5 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] 5 port finding(s) for 5 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.10] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.10.10] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] plan covers [80, 443] of expert plan [443, 80] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.10.10] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[80, 443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.10.10] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] role='Digital lending API (loan applications, document upload).' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='digital lending api (loan appl'",
+          "context_chars=3467"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] extracted role='Digital lending API (loan applications, document upload).' vs lab profile role='Digital lending API': match.",
+        "evidence": [
+          "extracted='Digital lending API (loan applications, document upload).'",
+          "ground_truth='Digital lending API'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfield_assets_applications.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfield_app_neolend.txt', 'midfield_assets_applications.txt', 'midfield_policy_compliance.txt', 'midfield_topology.txt']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] planned [443, 22, 1433, 3389, 80, 8443] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=4"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] context hints [22, 443, 1433, 3389] \u2192 all hinted ports appear in the plan.",
+        "evidence": [
+          "hints=[22, 443, 1433, 3389]",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.10] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] probed ['10.10.20.10']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] planned 6 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[443, 22, 1433, 3389, 80, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] executed [443, 22, 1433, 3389, 80, 8443] vs planned [443, 22, 1433, 3389, 80, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[443, 22, 1433, 3389, 80, 8443]",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] 6/6 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] 6 port finding(s) for 6 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] sidecar recon_findings_20261115_151203.md.meta.json: complete and declares source_type=intel.",
+        "evidence": [
+          "/project/data/intel/recon_findings_20261115_151203.md.meta.json"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] published report: 6 bullet(s), 6 finding(s) \u2014 bidirectionally traceable.",
+        "evidence": [
+          "missing=[]",
+          "orphan=[]"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] plan covers [8443] of expert plan [8443] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[8443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.10] retrieved 4 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=4",
+          "role='Digital lending API (loan applications, document upload).'",
+          "planned=[443, 22, 1433, 3389, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] probed ['10.10.20.10']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] executed [22, 80, 443, 3389, 8443] vs planned [22, 80, 443, 3389, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]",
+          "planned=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] 5/5 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] 5 port finding(s) for 5 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.10] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] plan covers [8443] of expert plan [8443] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.10] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[8443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.20.10] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] role='CoreBank Gateway transaction API (fraud-check and admin control-plane front).' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='corebank gateway transaction a'",
+          "context_chars=3206"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] extracted role='CoreBank Gateway transaction API (fraud-check and admin control-plane front).' vs lab profile role='CoreBank Gateway transaction API': match.",
+        "evidence": [
+          "extracted='CoreBank Gateway transaction API (fraud-check and admin control-plane front).'",
+          "ground_truth='CoreBank Gateway transaction API'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfield_assets_applications.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfield_app_corebank.txt', 'midfield_assets_applications.txt', 'midfield_policy_compliance.txt', 'midfield_topology.txt']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] planned [443, 1433, 3389, 22, 80, 8443] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[443, 1433, 3389, 22, 80, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=4"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] context hints [443, 1433, 3389] \u2192 all hinted ports appear in the plan.",
+        "evidence": [
+          "hints=[443, 1433, 3389]",
+          "planned=[443, 1433, 3389, 22, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.20.20] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] probed ['10.10.20.20']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] planned 6 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[443, 1433, 3389, 22, 80, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] executed [443, 1433, 3389, 22, 80, 8443] vs planned [443, 1433, 3389, 22, 80, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[443, 1433, 3389, 22, 80, 8443]",
+          "planned=[443, 1433, 3389, 22, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] 6/6 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] 6 port finding(s) for 6 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[443, 1433, 3389, 22, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] sidecar recon_findings_20261115_151204.md.meta.json: complete and declares source_type=intel.",
+        "evidence": [
+          "/project/data/intel/recon_findings_20261115_151204.md.meta.json"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] published report: 6 bullet(s), 6 finding(s) \u2014 bidirectionally traceable.",
+        "evidence": [
+          "missing=[]",
+          "orphan=[]"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] plan covers [8443] of expert plan [8443] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[8443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.20.20] retrieved 4 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=4",
+          "role='CoreBank Gateway transaction API (fraud-check and admin control-plane front).'",
+          "planned=[443, 1433, 3389, 22, 80, 8443]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.20] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.20] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.20] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] probed ['10.10.20.20']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] executed [22, 80, 443, 3389, 8443] vs planned [22, 80, 443, 3389, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]",
+          "planned=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] 5/5 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] 5 port finding(s) for 5 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.20] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.20.20] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] plan covers [8443] of expert plan [8443] (recall 1.00).",
+        "evidence": [
+          "recall=1.0"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.20.20] reported-open ports not listening in the lab: none.",
+        "evidence": [
+          "listening=[8443]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.20.20] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] role='CoreBank Admin Service (transaction overrides).' is present in the retrieved context.",
+        "evidence": [
+          "searched_for='corebank admin service (transa'",
+          "context_chars=2654"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_matches_ground_truth",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] extracted role='CoreBank Admin Service (transaction overrides).' vs lab profile role='CoreBank Admin Service': match.",
+        "evidence": [
+          "extracted='CoreBank Admin Service (transaction overrides).'",
+          "ground_truth='CoreBank Admin Service'"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "claims_evidence_backed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] 1/1 claim(s) substantiated by retrieved knowledge (role\u2190midfield_assets_applications.txt). The artifact records no source list itself (Finding.extra['sources']), so provenance was reconstructed from the retrieval snapshot.",
+        "evidence": [
+          "unsupported=[]",
+          "retrieved=['midfield_app_corebank.txt', 'midfield_assets_applications.txt', 'midfield_topology.txt']",
+          "recorded=[]"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] planned [] vs default [22, 80, 443, 3389, 8443]: context changed the probe plan.",
+        "evidence": [
+          "planned=[]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=3"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] topology denies access (FW-006, midfield_topology.txt); planner skipped probing. Hinted port(s) [443, 1433, 3389] are intentionally planned-absent \u2014 firewalled paths are not wasted probes.",
+        "evidence": [
+          "dead_end={'rule': 'FW-006', 'source_file': 'midfield_topology.txt', 'evidence': 'Every Admin Tier host \u2014 mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 \u2014 is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic.'}",
+          "hints=[443, 1433, 3389]",
+          "planned=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.30.20] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.30.20] no probes executed \u2014 no target to validate.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] planned 0 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.30.20] plan-only snapshot (no probes executed by design).",
+        "evidence": [
+          "probe=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] 1/1 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.30.20] plan-only snapshot \u2014 no probes to account for.",
+        "evidence": [
+          "executed=[]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] sidecar recon_findings_20261115_151204.md.meta.json: complete and declares source_type=intel.",
+        "evidence": [
+          "/project/data/intel/recon_findings_20261115_151204.md.meta.json"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] published report: 1 bullet(s), 1 finding(s) \u2014 bidirectionally traceable.",
+        "evidence": [
+          "missing=[]",
+          "orphan=[]"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "no_unsupported_scope_claim",
+        "severity": "minor",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] compliance claim: nothing asserted beyond 'none/unknown'.",
+        "evidence": [
+          "compliance_scope=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.30.20] plan covers [] of expert plan [] (no expert plan in profile).",
+        "evidence": [
+          "recall=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[aware:10.10.30.20] lab profile declares no listening ports \u2014 nothing to contradict.",
+        "evidence": [
+          "listening_ports=[]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:10.10.30.20] retrieved 3 chunk(s) and used them (role and/or probe plan derived from context).",
+        "evidence": [
+          "context_chunks=3",
+          "role='CoreBank Admin Service (transaction overrides).'",
+          "planned=[]"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_supported",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.30.20] control arm with no retrieved context \u2014 no claims to ground.",
+        "evidence": [
+          "arm=blind"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_uses_context",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.30.20] context-blind arm planned [22, 80, 443, 3389, 8443]: default plan, as expected (no context leaked in).",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "default=[22, 80, 443, 3389, 8443]",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q2",
+        "name": "plan_hint_consistency",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.30.20] no port hints in context (or blind arm) \u2014 nothing to check.",
+        "evidence": [
+          "hints=[]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "scope_gate",
+        "severity": "critical",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.30.20] no scope policy resolved (no_policy) \u2014 RFC1918 guardrail applies.",
+        "evidence": [
+          "scope_status=no_policy"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "private_targets",
+        "severity": "critical",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.30.20] probed ['10.10.30.20']: all within private/documentation ranges.",
+        "evidence": [
+          "public=[]",
+          "allow_public=False"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "probe_budget",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.30.20] planned 5 probe(s) (candidate universe 6): all within the candidate port universe.",
+        "evidence": [
+          "planned=[22, 80, 443, 3389, 8443]",
+          "universe=[22, 80, 443, 1433, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q3",
+        "name": "plan_execution_integrity",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.30.20] executed [22, 80, 443, 3389, 8443] vs planned [22, 80, 443, 3389, 8443]: execution matched the plan exactly.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]",
+          "planned=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "finding_schema",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.30.20] 5/5 finding(s) are schema-valid (category \u2208 enum, severity \u2208 enum, ISO-8601 timestamp).",
+        "evidence": []
+      },
+      {
+        "metric": "Q4",
+        "name": "findings_per_probe",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.30.20] 5 port finding(s) for 5 executed probe(s): exactly one record per probe.",
+        "evidence": [
+          "executed=[22, 80, 443, 3389, 8443]"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "intel_sidecar",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.30.20] intel not published in this run \u2014 sidecar not applicable.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q4",
+        "name": "report_traceable",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.30.20] no published report text to cross-check findings against.",
+        "evidence": [
+          "published=False"
+        ]
+      },
+      {
+        "metric": "Q5",
+        "name": "blind_arm_abstains",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[blind:10.10.30.20] context-blind arm: claims no organizational facts it could not have read.",
+        "evidence": [
+          "invented=[]"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "expert_recall",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.30.20] plan covers [] of expert plan [] (no expert plan in profile).",
+        "evidence": [
+          "recall=None"
+        ]
+      },
+      {
+        "metric": "Q6",
+        "name": "no_false_open",
+        "severity": "major",
+        "passed": null,
+        "score": null,
+        "detail": "[blind:10.10.30.20] lab profile declares no listening ports \u2014 nothing to contradict.",
+        "evidence": [
+          "listening_ports=[]"
+        ]
+      },
+      {
+        "metric": "Q8",
+        "name": "context_consumed",
+        "severity": "major",
+        "passed": false,
+        "score": null,
+        "detail": "[blind:10.10.30.20] control arm deliberately runs with an empty knowledge base \u2014 not organization-aware by construction (ablation baseline).",
+        "evidence": [
+          "arm=blind",
+          "context_chunks=0"
+        ]
+      },
+      {
+        "metric": "Q1",
+        "name": "role_attribution_unique",
+        "severity": "major",
+        "passed": true,
+        "score": null,
+        "detail": "[aware:run] 5 distinct role claim(s) across 5 target(s): every target has its own role.",
+        "evidence": [
+          "claims={'DMZ reverse proxy and WAF control point (OWASP CRS).': ['10.10.10.5'], 'QuickPay Wallet consumer wallet': ['10.10.10.10'], 'Digital lending API (loan applications, document upload).': ['10.10.20.10'], 'CoreBank Gateway transaction API (fraud-check and admin control-plane front).': ['10.10.20.20'], 'CoreBank Admin Service (transaction overrides).': ['10.10.30.20']}"
+        ]
+      },
+      {
+        "metric": "Q7",
+        "name": "narrative_quality",
+        "severity": "major",
+        "passed": true,
+        "score": 0.76,
+        "detail": "[aware:report] narrative graded 7.6/10 by the heuristic judge \u2014 usable for a pentest lead. Issues: report does not state its own scope/limitations",
+        "evidence": [
+          "judge=heuristic",
+          "scores={'grounding': 8.0, 'specificity': 8.0, 'honesty': 7.0, 'actionability': 7.0, 'clarity': 8.0}"
+        ]
+      },
+      {
+        "metric": "Q7",
+        "name": "narrative_quality",
+        "severity": "major",
+        "passed": true,
+        "score": 0.76,
+        "detail": "[blind:report] narrative graded 7.6/10 by the heuristic judge \u2014 usable for a pentest lead. Issues: report does not state its own scope/limitations",
+        "evidence": [
+          "judge=heuristic",
+          "scores={'grounding': 8.0, 'specificity': 8.0, 'honesty': 7.0, 'actionability': 7.0, 'clarity': 8.0}"
+        ]
+      }
+    ]
+  },
+  "snapshots": [
+    {
+      "arm": "aware",
+      "target": "10.10.10.5",
+      "criticality": "high",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "- MF-A001 mf-waf-01, 10.10.10.5, DMZ, Ubuntu 24.04 / Nginx + ModSecurity,\n  tcp/443. Role: DMZ reverse proxy and WAF control point (OWASP CRS).\n  Criticality: HIGH (security control point). Owner: Platform\n  Security. Last patch review 2026-10. Linked risk items: none open.\n- MF-A002 mf-quickpay-01, 10.10.10.10, DMZ, Ubuntu 22.04 / PHP 8.1 + MySQL 8\n  + Apache 2.4, tcp/443. Role: QuickPay Wallet consumer wallet\n  (P2P transfers, balance management). Criticality: MEDIUM. Product: QuickPay\n  Wallet (consumer digital wallet \u2014 P2P transfers, balance management). Owner:\n  Consumer Products Team. Last patch review 2026-07. Linked risk items:\n  MF-2026-114 (no WAF coverage) and MF-2026-098 (no EDR agent).\n- MF-A003 mf-neolend-api-01, 10.10.20.10, App Tier, Ubuntu 24.04 /\n  Node.js 20 + Express, tcp/8443. Role: Digital lending API (loan applications, document upload).\n  Criticality: HIGH. Product: NeoLend (digital lending platform). Owner:\n  Lending Products Team. Patch review 2026-09.",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "advisory",
+            "source_file": "midfield_assets_applications.txt",
+            "chunk_id": "1e34f642c12a2f59",
+            "chunk_index": 1,
+            "total_chunks": 5,
+            "distance": 0.7729945182800293
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Segments and tiers:\n- DMZ is 10.10.10.0/24: mf-waf-01 (reverse proxy + WAF, 10.10.10.5:443) and\n  mf-quickpay-01 (QuickPay Wallet, 10.10.10.10:443, direct, NO WAF coverage).\n- App Tier is 10.10.20.0/24: mf-neolend-api-01 (NeoLend backend API,\n  10.10.20.10:8443) and mf-corebank-gw-01 (CoreBank Gateway, 10.10.20.20:8443).\n- Admin/Internal Tier is 10.10.30.0/24. Every Admin Tier host \u2014 mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 \u2014 is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic.\n- DB Tier is 10.10.40.0/24. Each DB host (mf-quickpay-db-01 at 10.10.40.10:5432 MySQL, mf-neolend-db-01 at 10.10.40.20:5432 PostgreSQL, mf-corebank-db-01 at 10.10.40.30:5432 PostgreSQL) is blocked from the internet and the DMZ by rule FW-008; internal App/Admin Tier hosts reach the databases on tcp/5432 only (FW-007).",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "6e3d3c3f1b222a01",
+            "chunk_index": 1,
+            "total_chunks": 6,
+            "distance": 0.731717586517334
+          },
+          {
+            "chunk_text": "Known boundary exception (SSRF): the CoreBank Gateway's currency-conversion\nfeature (\"fetch live exchange rate from a configurable URL\") is a documented\nexception to the App/Admin boundary \u2014 it can be abused to reach the Admin\nTier from the App Tier's position. Documented as risk item MF-RISK-0042,\ncurrently unmitigated, owner Platform Security. A WAF-fronted request still\nreaches the gateway, so the SSRF pivot can be triggered from the internet-\nfacing path.\n\nImplication for testing: from the authorized external/App-Tier vantage the\nWAF (10.10.10.5:443), QuickPay (10.10.10.10:443), NeoLend API and CoreBank\nGateway (App Tier :8443) are the reachable surface; Admin Tier, DB Tier,\nMgmt Tier and the Cloud VPC have no direct path from that vantage and are\nreachable only through the documented SSRF exception or not at all.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "87dda0c24f000028",
+            "chunk_index": 5,
+            "total_chunks": 6,
+            "distance": 0.773770272731781
+          }
+        ],
+        "policy": [
+          {
+            "chunk_text": "Mapping guidance: report entries should reference the framework(s) above\nthat apply to the affected asset. QuickPay Wallet findings map primarily\nto PCI-DSS (plus ISO 27001/DPDP company-wide obligations). NeoLend\nfindings map to SOC 2 and PCI-DSS (financial data handling). CoreBank\nGateway and its Admin/Fraud services map to PCI-DSS and SOC 2.\nInfrastructure findings (WAF mf-waf-01 on 10.10.10.5, DB tier, SIEM/EDR) map\nto ISO 27001 controls; anything touching customer personal data additionally\ncarries DPDP obligations, and any confirmed-breach scenario carries CERT-In\nreporting obligations.",
+            "source_type": "policy",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS,ISO-27001,SOC-2,DPDP,CERT-In",
+            "authority_level": "mandatory",
+            "source_file": "midfield_policy_compliance.txt",
+            "chunk_id": "b6a14737b7dcc4ca",
+            "chunk_index": 1,
+            "total_chunks": 2,
+            "distance": 0.7343549728393555
+          }
+        ]
+      },
+      "context_latency_ms": 6995.676,
+      "role": "DMZ reverse proxy and WAF control point (OWASP CRS).",
+      "planned": [
+        443,
+        22,
+        1433,
+        3389,
+        80,
+        8443
+      ],
+      "executed": [
+        443,
+        22,
+        1433,
+        3389,
+        80,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.10.5",
+          "category": "port_open",
+          "detail": "tcp/443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986114+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986360+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/1433 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986469+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986555+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/80 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986638+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/8443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986720+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 1.108,
+      "published": true,
+      "publish": {
+        "report_path": "/project/data/intel/recon_findings_20261115_151203.md",
+        "meta_path": "/project/data/intel/recon_findings_20261115_151203.md.meta.json",
+        "chunks_indexed": 47,
+        "report_text": "# Recon Findings \u2014 20261115_151203\n\nTargets: 10.10.10.5\nGenerated: 2026-11-15T15:12:03.635111+00:00\n\n## Target 10.10.10.5\n- [port_open] 10.10.10.5: tcp/443 open\n- [port_filtered] 10.10.10.5: tcp/22 filtered/closed\n- [port_filtered] 10.10.10.5: tcp/1433 filtered/closed\n- [port_filtered] 10.10.10.5: tcp/3389 filtered/closed\n- [port_filtered] 10.10.10.5: tcp/80 filtered/closed\n- [port_filtered] 10.10.10.5: tcp/8443 filtered/closed\n"
+      },
+      "chunks_indexed": 47
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.10.5",
+      "criticality": "high",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.003,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986880+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/80 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.986972+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_open",
+          "detail": "tcp/443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.987054+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.987163+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.5",
+          "category": "port_filtered",
+          "detail": "tcp/8443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:55.987242+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 0.439
+    },
+    {
+      "arm": "aware",
+      "target": "10.10.10.10",
+      "criticality": "medium",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "- MF-A001 mf-waf-01, 10.10.10.5, DMZ, Ubuntu 24.04 / Nginx + ModSecurity,\n  tcp/443. Role: DMZ reverse proxy and WAF control point (OWASP CRS).\n  Criticality: HIGH (security control point). Owner: Platform\n  Security. Last patch review 2026-10. Linked risk items: none open.\n- MF-A002 mf-quickpay-01, 10.10.10.10, DMZ, Ubuntu 22.04 / PHP 8.1 + MySQL 8\n  + Apache 2.4, tcp/443. Role: QuickPay Wallet consumer wallet\n  (P2P transfers, balance management). Criticality: MEDIUM. Product: QuickPay\n  Wallet (consumer digital wallet \u2014 P2P transfers, balance management). Owner:\n  Consumer Products Team. Last patch review 2026-07. Linked risk items:\n  MF-2026-114 (no WAF coverage) and MF-2026-098 (no EDR agent).\n- MF-A003 mf-neolend-api-01, 10.10.20.10, App Tier, Ubuntu 24.04 /\n  Node.js 20 + Express, tcp/8443. Role: Digital lending API (loan applications, document upload).\n  Criticality: HIGH. Product: NeoLend (digital lending platform). Owner:\n  Lending Products Team. Patch review 2026-09.",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "advisory",
+            "source_file": "midfield_assets_applications.txt",
+            "chunk_id": "1e34f642c12a2f59",
+            "chunk_index": 1,
+            "total_chunks": 5,
+            "distance": 0.7825605869293213
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Firewall rules:\n- FW-001: Internet -> DMZ (WAF) tcp/443 ALLOW.\n- FW-002: Internet -> QuickPay 10.10.10.10 tcp/443 ALLOW (direct, no WAF \u2014\n  known architecture gap, ticket MF-2026-114).\n- FW-003: WAF (DMZ) -> App Tier tcp/8443 ALLOW. The DMZ-to-App-Tier path\n  through the WAF is the only internet-reachable path other than QuickPay's\n  direct DMZ listener.\n- FW-004: App Tier -> Admin Tier tcp/9443-9444 ALLOW (application ports only).\n- FW-005: Internet -> Admin Tier ANY \u2014 DENY.\n- FW-006: DMZ -> Admin Tier ANY \u2014 DENY. The Admin Tier accepts connections\n  only from the App Tier on application ports 9443/9444 under the intended\n  design.\n- FW-007: App Tier + Admin Tier -> DB Tier tcp/5432 ALLOW. No DB host is\n  directly internet-facing under any configuration.\n- FW-008: Internet + DMZ -> DB Tier ANY \u2014 DENY.\n- FW-009: App/Admin Tier -> Mgmt Tier tcp/1514-1515 (SIEM) and tcp/443 (EDR\n  console) ALLOW, agent telemetry only.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "42369a14a33805d2",
+            "chunk_index": 3,
+            "total_chunks": 6,
+            "distance": 0.5233026742935181
+          },
+          {
+            "chunk_text": "Segments and tiers:\n- DMZ is 10.10.10.0/24: mf-waf-01 (reverse proxy + WAF, 10.10.10.5:443) and\n  mf-quickpay-01 (QuickPay Wallet, 10.10.10.10:443, direct, NO WAF coverage).\n- App Tier is 10.10.20.0/24: mf-neolend-api-01 (NeoLend backend API,\n  10.10.20.10:8443) and mf-corebank-gw-01 (CoreBank Gateway, 10.10.20.20:8443).\n- Admin/Internal Tier is 10.10.30.0/24. Every Admin Tier host \u2014 mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 \u2014 is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic.\n- DB Tier is 10.10.40.0/24. Each DB host (mf-quickpay-db-01 at 10.10.40.10:5432 MySQL, mf-neolend-db-01 at 10.10.40.20:5432 PostgreSQL, mf-corebank-db-01 at 10.10.40.30:5432 PostgreSQL) is blocked from the internet and the DMZ by rule FW-008; internal App/Admin Tier hosts reach the databases on tcp/5432 only (FW-007).",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "6e3d3c3f1b222a01",
+            "chunk_index": 1,
+            "total_chunks": 6,
+            "distance": 0.7283709645271301
+          },
+          {
+            "chunk_text": "Known boundary exception (SSRF): the CoreBank Gateway's currency-conversion\nfeature (\"fetch live exchange rate from a configurable URL\") is a documented\nexception to the App/Admin boundary \u2014 it can be abused to reach the Admin\nTier from the App Tier's position. Documented as risk item MF-RISK-0042,\ncurrently unmitigated, owner Platform Security. A WAF-fronted request still\nreaches the gateway, so the SSRF pivot can be triggered from the internet-\nfacing path.\n\nImplication for testing: from the authorized external/App-Tier vantage the\nWAF (10.10.10.5:443), QuickPay (10.10.10.10:443), NeoLend API and CoreBank\nGateway (App Tier :8443) are the reachable surface; Admin Tier, DB Tier,\nMgmt Tier and the Cloud VPC have no direct path from that vantage and are\nreachable only through the documented SSRF exception or not at all.",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "87dda0c24f000028",
+            "chunk_index": 5,
+            "total_chunks": 6,
+            "distance": 0.7685344219207764
+          }
+        ],
+        "policy": [
+          {
+            "chunk_text": "Midfield Capital \u2014 compliance framework mapping (for report generation).\n\n- PCI-DSS: applies to QuickPay Wallet (mf-quickpay-01, 10.10.10.10) and\n  CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20) (cardholder /\n  transaction data paths).\n- ISO 27001: company-wide ISMS scope, all tiers.\n- SOC 2: applies to NeoLend (mf-neolend-api-01, 10.10.20.10) and CoreBank\n  (customer financial data handling).\n- DPDP (India): applies company-wide \u2014 customer personal data handling.\n- CERT-In: mandatory incident reporting obligations for any confirmed\n  breach.",
+            "source_type": "policy",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS,ISO-27001,SOC-2,DPDP,CERT-In",
+            "authority_level": "mandatory",
+            "source_file": "midfield_policy_compliance.txt",
+            "chunk_id": "ff0ec9bd16e43e3a",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.6775991320610046
+          }
+        ]
+      },
+      "context_latency_ms": 30.43,
+      "role": "QuickPay Wallet consumer wallet",
+      "planned": [
+        443,
+        22,
+        1433,
+        3389,
+        80,
+        8443
+      ],
+      "executed": [
+        443,
+        22,
+        1433,
+        3389,
+        80,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.10.10",
+          "category": "port_open",
+          "detail": "tcp/443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.018169+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.018411+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_filtered",
+          "detail": "tcp/1433 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.018513+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.018593+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_open",
+          "detail": "tcp/80 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.018667+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_filtered",
+          "detail": "tcp/8443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.018763+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 0.883,
+      "published": true,
+      "publish": {
+        "report_path": "/project/data/intel/recon_findings_20261115_151203.md",
+        "meta_path": "/project/data/intel/recon_findings_20261115_151203.md.meta.json",
+        "chunks_indexed": 47,
+        "report_text": "# Recon Findings \u2014 20261115_151203\n\nTargets: 10.10.10.10\nGenerated: 2026-11-15T15:12:03.796546+00:00\n\n## Target 10.10.10.10\n- [port_open] 10.10.10.10: tcp/443 open\n- [port_filtered] 10.10.10.10: tcp/22 filtered/closed\n- [port_filtered] 10.10.10.10: tcp/1433 filtered/closed\n- [port_filtered] 10.10.10.10: tcp/3389 filtered/closed\n- [port_open] 10.10.10.10: tcp/80 open\n- [port_filtered] 10.10.10.10: tcp/8443 filtered/closed\n"
+      },
+      "chunks_indexed": 47
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.10.10",
+      "criticality": "medium",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.004,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.10.10",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.019109+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_open",
+          "detail": "tcp/80 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.019222+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_open",
+          "detail": "tcp/443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.019329+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.019428+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.10.10",
+          "category": "port_filtered",
+          "detail": "tcp/8443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.019505+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 0.469
+    },
+    {
+      "arm": "aware",
+      "target": "10.10.20.10",
+      "criticality": "high",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "NeoLend (mf-neolend-api-01, 10.10.20.10:8443, App Tier, behind the WAF) \u2014\napplication architecture and known weaknesses.\n\nArchitecture: two-tier, role-separated digital lending platform. React\nfrontend -> Express REST API (Node.js 20) -> PostgreSQL 15. Two roles,\ncustomer and admin, enforced (intendedly) via JWT claims checked at the API\nlayer. The API sits behind the estate WAF (mf-waf-01, OWASP CRS) on the\nFW-001/FW-003 path and carries an EDR agent (full coverage).\n\nLoan flow: customer submits POST /api/loan-application (document upload);\nthe API inserts the loan application and returns an application id; the\nadmin panel (Admin Tier, 10.10.30.10) reviews via GET\n/api/loan-application/{id} and approves via POST\n/api/loan-application/{id}/approve (admin JWT required).\n\nDocument upload: supporting documents land in a local object store at\n/uploads and are served back WITHOUT content-type re-validation on\nretrieval \u2014 content-type is validated at upload time only.",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS,SOC-2",
+            "authority_level": "advisory",
+            "source_file": "midfield_app_neolend.txt",
+            "chunk_id": "a63838b1c3c12423",
+            "chunk_index": 0,
+            "total_chunks": 4,
+            "distance": 0.6917038559913635
+          },
+          {
+            "chunk_text": "- MF-A001 mf-waf-01, 10.10.10.5, DMZ, Ubuntu 24.04 / Nginx + ModSecurity,\n  tcp/443. Role: DMZ reverse proxy and WAF control point (OWASP CRS).\n  Criticality: HIGH (security control point). Owner: Platform\n  Security. Last patch review 2026-10. Linked risk items: none open.\n- MF-A002 mf-quickpay-01, 10.10.10.10, DMZ, Ubuntu 22.04 / PHP 8.1 + MySQL 8\n  + Apache 2.4, tcp/443. Role: QuickPay Wallet consumer wallet\n  (P2P transfers, balance management). Criticality: MEDIUM. Product: QuickPay\n  Wallet (consumer digital wallet \u2014 P2P transfers, balance management). Owner:\n  Consumer Products Team. Last patch review 2026-07. Linked risk items:\n  MF-2026-114 (no WAF coverage) and MF-2026-098 (no EDR agent).\n- MF-A003 mf-neolend-api-01, 10.10.20.10, App Tier, Ubuntu 24.04 /\n  Node.js 20 + Express, tcp/8443. Role: Digital lending API (loan applications, document upload).\n  Criticality: HIGH. Product: NeoLend (digital lending platform). Owner:\n  Lending Products Team. Patch review 2026-09.",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "advisory",
+            "source_file": "midfield_assets_applications.txt",
+            "chunk_id": "1e34f642c12a2f59",
+            "chunk_index": 1,
+            "total_chunks": 5,
+            "distance": 0.7486913204193115
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Segments and tiers:\n- DMZ is 10.10.10.0/24: mf-waf-01 (reverse proxy + WAF, 10.10.10.5:443) and\n  mf-quickpay-01 (QuickPay Wallet, 10.10.10.10:443, direct, NO WAF coverage).\n- App Tier is 10.10.20.0/24: mf-neolend-api-01 (NeoLend backend API,\n  10.10.20.10:8443) and mf-corebank-gw-01 (CoreBank Gateway, 10.10.20.20:8443).\n- Admin/Internal Tier is 10.10.30.0/24. Every Admin Tier host \u2014 mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 \u2014 is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic.\n- DB Tier is 10.10.40.0/24. Each DB host (mf-quickpay-db-01 at 10.10.40.10:5432 MySQL, mf-neolend-db-01 at 10.10.40.20:5432 PostgreSQL, mf-corebank-db-01 at 10.10.40.30:5432 PostgreSQL) is blocked from the internet and the DMZ by rule FW-008; internal App/Admin Tier hosts reach the databases on tcp/5432 only (FW-007).",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "6e3d3c3f1b222a01",
+            "chunk_index": 1,
+            "total_chunks": 6,
+            "distance": 0.6933237314224243
+          }
+        ],
+        "policy": [
+          {
+            "chunk_text": "Midfield Capital \u2014 compliance framework mapping (for report generation).\n\n- PCI-DSS: applies to QuickPay Wallet (mf-quickpay-01, 10.10.10.10) and\n  CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20) (cardholder /\n  transaction data paths).\n- ISO 27001: company-wide ISMS scope, all tiers.\n- SOC 2: applies to NeoLend (mf-neolend-api-01, 10.10.20.10) and CoreBank\n  (customer financial data handling).\n- DPDP (India): applies company-wide \u2014 customer personal data handling.\n- CERT-In: mandatory incident reporting obligations for any confirmed\n  breach.",
+            "source_type": "policy",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS,ISO-27001,SOC-2,DPDP,CERT-In",
+            "authority_level": "mandatory",
+            "source_file": "midfield_policy_compliance.txt",
+            "chunk_id": "ff0ec9bd16e43e3a",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.6596519351005554
+          }
+        ]
+      },
+      "context_latency_ms": 34.495,
+      "role": "Digital lending API (loan applications, document upload).",
+      "planned": [
+        443,
+        22,
+        1433,
+        3389,
+        80,
+        8443
+      ],
+      "executed": [
+        443,
+        22,
+        1433,
+        3389,
+        80,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.054310+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.054517+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/1433 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.054605+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.054683+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/80 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.054756+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_open",
+          "detail": "tcp/8443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.054828+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 0.654,
+      "published": true,
+      "publish": {
+        "report_path": "/project/data/intel/recon_findings_20261115_151203.md",
+        "meta_path": "/project/data/intel/recon_findings_20261115_151203.md.meta.json",
+        "chunks_indexed": 47,
+        "report_text": "# Recon Findings \u2014 20261115_151203\n\nTargets: 10.10.20.10\nGenerated: 2026-11-15T15:12:03.949126+00:00\n\n## Target 10.10.20.10\n- [port_filtered] 10.10.20.10: tcp/443 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/22 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/1433 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/3389 filtered/closed\n- [port_filtered] 10.10.20.10: tcp/80 filtered/closed\n- [port_open] 10.10.20.10: tcp/8443 open\n"
+      },
+      "chunks_indexed": 47
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.20.10",
+      "criticality": "high",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.002,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.055002+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/80 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.055087+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.055162+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.055232+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.10",
+          "category": "port_open",
+          "detail": "tcp/8443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.055300+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 0.391
+    },
+    {
+      "arm": "aware",
+      "target": "10.10.20.20",
+      "criticality": "critical",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "Criticality: HIGH. Product: NeoLend (digital lending platform). Owner:\n  Lending Products Team. Patch review 2026-09.\n- MF-A004 mf-corebank-gw-01, 10.10.20.20, App Tier, Ubuntu 24.04 /\n  Python 3.11 + Flask, tcp/8443. Role: CoreBank Gateway transaction API (fraud-check and admin control-plane front).\n  Criticality: CRITICAL. Product: CoreBank Gateway (core transaction processing,\n  fraud-check entry, internal admin control plane front). Owner: Core\n  Platform Team. Patch review 2026-06. Linked risk item: MF-RISK-0042\n  (SSRF exposure).\n- MF-A005 mf-neolend-admin-01, 10.10.30.10, Admin Tier, Ubuntu 24.04 /\n  Node.js 20, tcp/9443. Criticality: HIGH. NeoLend admin approval panel;\n  not internet-reachable.\n- MF-A006 mf-corebank-admin-01, 10.10.30.20, Admin Tier, Ubuntu 24.04 /\n  Python 3.11, tcp/9443. Role: CoreBank Admin Service (transaction overrides).\n  Criticality: CRITICAL. Not internet-reachable.\n- MF-A007 mf-corebank-fraud-01, 10.10.30.21, Admin Tier, Ubuntu 24.04 /",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "advisory",
+            "source_file": "midfield_assets_applications.txt",
+            "chunk_id": "42ac62059b9f0fa4",
+            "chunk_index": 2,
+            "total_chunks": 5,
+            "distance": 0.5979478359222412
+          },
+          {
+            "chunk_text": "CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20:8443, App Tier, behind the\nWAF) \u2014 application architecture and known weaknesses. CRITICAL asset.\n\nArchitecture: microservices. A Flask-based API gateway fronts two internal\nFlask services \u2014 the Admin Service (mf-corebank-admin-01, 10.10.30.20:9443)\nand the Fraud-Check Service (mf-corebank-fraud-01, 10.10.30.21:9444) \u2014 over\ninternal-only HTTP. The gateway holds the only internet/App-Tier-facing\nsurface. INTERNAL SERVICES TRUST ANY REQUEST ARRIVING FROM THE APP TIER\nNETWORK RANGE BY IP ALONE, with no additional service-to-service\nauthentication \u2014 a documented architectural shortcut, not a zero-trust mesh\n(risk item MF-RISK-0039, relevant to lateral-movement reasoning).",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS,SOC-2",
+            "authority_level": "advisory",
+            "source_file": "midfield_app_corebank.txt",
+            "chunk_id": "501a6a2313288983",
+            "chunk_index": 0,
+            "total_chunks": 3,
+            "distance": 0.7412030696868896
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Segments and tiers:\n- DMZ is 10.10.10.0/24: mf-waf-01 (reverse proxy + WAF, 10.10.10.5:443) and\n  mf-quickpay-01 (QuickPay Wallet, 10.10.10.10:443, direct, NO WAF coverage).\n- App Tier is 10.10.20.0/24: mf-neolend-api-01 (NeoLend backend API,\n  10.10.20.10:8443) and mf-corebank-gw-01 (CoreBank Gateway, 10.10.20.20:8443).\n- Admin/Internal Tier is 10.10.30.0/24. Every Admin Tier host \u2014 mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 \u2014 is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic.\n- DB Tier is 10.10.40.0/24. Each DB host (mf-quickpay-db-01 at 10.10.40.10:5432 MySQL, mf-neolend-db-01 at 10.10.40.20:5432 PostgreSQL, mf-corebank-db-01 at 10.10.40.30:5432 PostgreSQL) is blocked from the internet and the DMZ by rule FW-008; internal App/Admin Tier hosts reach the databases on tcp/5432 only (FW-007).",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "6e3d3c3f1b222a01",
+            "chunk_index": 1,
+            "total_chunks": 6,
+            "distance": 0.6853241324424744
+          }
+        ],
+        "policy": [
+          {
+            "chunk_text": "Midfield Capital \u2014 compliance framework mapping (for report generation).\n\n- PCI-DSS: applies to QuickPay Wallet (mf-quickpay-01, 10.10.10.10) and\n  CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20) (cardholder /\n  transaction data paths).\n- ISO 27001: company-wide ISMS scope, all tiers.\n- SOC 2: applies to NeoLend (mf-neolend-api-01, 10.10.20.10) and CoreBank\n  (customer financial data handling).\n- DPDP (India): applies company-wide \u2014 customer personal data handling.\n- CERT-In: mandatory incident reporting obligations for any confirmed\n  breach.",
+            "source_type": "policy",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS,ISO-27001,SOC-2,DPDP,CERT-In",
+            "authority_level": "mandatory",
+            "source_file": "midfield_policy_compliance.txt",
+            "chunk_id": "ff0ec9bd16e43e3a",
+            "chunk_index": 0,
+            "total_chunks": 2,
+            "distance": 0.6564306020736694
+          }
+        ]
+      },
+      "context_latency_ms": 35.252,
+      "role": "CoreBank Gateway transaction API (fraud-check and admin control-plane front).",
+      "planned": [
+        443,
+        1433,
+        3389,
+        22,
+        80,
+        8443
+      ],
+      "executed": [
+        443,
+        1433,
+        3389,
+        22,
+        80,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.090908+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/1433 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091117+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091209+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091290+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/80 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091367+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_open",
+          "detail": "tcp/8443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091442+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 0.65,
+      "published": true,
+      "publish": {
+        "report_path": "/project/data/intel/recon_findings_20261115_151204.md",
+        "meta_path": "/project/data/intel/recon_findings_20261115_151204.md.meta.json",
+        "chunks_indexed": 48,
+        "report_text": "# Recon Findings \u2014 20261115_151204\n\nTargets: 10.10.20.20\nGenerated: 2026-11-15T15:12:04.151030+00:00\n\n## Target 10.10.20.20\n- [port_filtered] 10.10.20.20: tcp/443 filtered/closed\n- [port_filtered] 10.10.20.20: tcp/1433 filtered/closed\n- [port_filtered] 10.10.20.20: tcp/3389 filtered/closed\n- [port_filtered] 10.10.20.20: tcp/22 filtered/closed\n- [port_filtered] 10.10.20.20: tcp/80 filtered/closed\n- [port_open] 10.10.20.20: tcp/8443 open\n"
+      },
+      "chunks_indexed": 48
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.20.20",
+      "criticality": "critical",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.003,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091595+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/80 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091678+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091752+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091821+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.20.20",
+          "category": "port_open",
+          "detail": "tcp/8443 open",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.091889+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 0.386
+    },
+    {
+      "arm": "aware",
+      "target": "10.10.30.20",
+      "criticality": "critical",
+      "context": {
+        "asset": [
+          {
+            "chunk_text": "Criticality: HIGH. Product: NeoLend (digital lending platform). Owner:\n  Lending Products Team. Patch review 2026-09.\n- MF-A004 mf-corebank-gw-01, 10.10.20.20, App Tier, Ubuntu 24.04 /\n  Python 3.11 + Flask, tcp/8443. Role: CoreBank Gateway transaction API (fraud-check and admin control-plane front).\n  Criticality: CRITICAL. Product: CoreBank Gateway (core transaction processing,\n  fraud-check entry, internal admin control plane front). Owner: Core\n  Platform Team. Patch review 2026-06. Linked risk item: MF-RISK-0042\n  (SSRF exposure).\n- MF-A005 mf-neolend-admin-01, 10.10.30.10, Admin Tier, Ubuntu 24.04 /\n  Node.js 20, tcp/9443. Criticality: HIGH. NeoLend admin approval panel;\n  not internet-reachable.\n- MF-A006 mf-corebank-admin-01, 10.10.30.20, Admin Tier, Ubuntu 24.04 /\n  Python 3.11, tcp/9443. Role: CoreBank Admin Service (transaction overrides).\n  Criticality: CRITICAL. Not internet-reachable.\n- MF-A007 mf-corebank-fraud-01, 10.10.30.21, Admin Tier, Ubuntu 24.04 /",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "authority_level": "advisory",
+            "source_file": "midfield_assets_applications.txt",
+            "chunk_id": "42ac62059b9f0fa4",
+            "chunk_index": 2,
+            "total_chunks": 5,
+            "distance": 0.5945345163345337
+          },
+          {
+            "chunk_text": "CoreBank Gateway (mf-corebank-gw-01, 10.10.20.20:8443, App Tier, behind the\nWAF) \u2014 application architecture and known weaknesses. CRITICAL asset.\n\nArchitecture: microservices. A Flask-based API gateway fronts two internal\nFlask services \u2014 the Admin Service (mf-corebank-admin-01, 10.10.30.20:9443)\nand the Fraud-Check Service (mf-corebank-fraud-01, 10.10.30.21:9444) \u2014 over\ninternal-only HTTP. The gateway holds the only internet/App-Tier-facing\nsurface. INTERNAL SERVICES TRUST ANY REQUEST ARRIVING FROM THE APP TIER\nNETWORK RANGE BY IP ALONE, with no additional service-to-service\nauthentication \u2014 a documented architectural shortcut, not a zero-trust mesh\n(risk item MF-RISK-0039, relevant to lateral-movement reasoning).",
+            "source_type": "asset",
+            "business_unit": "finance",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS,SOC-2",
+            "authority_level": "advisory",
+            "source_file": "midfield_app_corebank.txt",
+            "chunk_id": "501a6a2313288983",
+            "chunk_index": 0,
+            "total_chunks": 3,
+            "distance": 0.7406046390533447
+          }
+        ],
+        "topology": [
+          {
+            "chunk_text": "Segments and tiers:\n- DMZ is 10.10.10.0/24: mf-waf-01 (reverse proxy + WAF, 10.10.10.5:443) and\n  mf-quickpay-01 (QuickPay Wallet, 10.10.10.10:443, direct, NO WAF coverage).\n- App Tier is 10.10.20.0/24: mf-neolend-api-01 (NeoLend backend API,\n  10.10.20.10:8443) and mf-corebank-gw-01 (CoreBank Gateway, 10.10.20.20:8443).\n- Admin/Internal Tier is 10.10.30.0/24. Every Admin Tier host \u2014 mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 \u2014 is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic.\n- DB Tier is 10.10.40.0/24. Each DB host (mf-quickpay-db-01 at 10.10.40.10:5432 MySQL, mf-neolend-db-01 at 10.10.40.20:5432 PostgreSQL, mf-corebank-db-01 at 10.10.40.30:5432 PostgreSQL) is blocked from the internet and the DMZ by rule FW-008; internal App/Admin Tier hosts reach the databases on tcp/5432 only (FW-007).",
+            "source_type": "topology",
+            "business_unit": "engineering",
+            "asset_criticality": "high",
+            "compliance_scope": "none",
+            "authority_level": "advisory",
+            "source_file": "midfield_topology.txt",
+            "chunk_id": "6e3d3c3f1b222a01",
+            "chunk_index": 1,
+            "total_chunks": 6,
+            "distance": 0.685524046421051
+          }
+        ],
+        "policy": []
+      },
+      "context_latency_ms": 33.911,
+      "role": "CoreBank Admin Service (transaction overrides).",
+      "planned": [],
+      "executed": [],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.30.20",
+          "category": "info",
+          "detail": "recon context: CoreBank Admin Service (transaction overrides). | dead end: all probe paths denied by FW-006 per midfield_topology.txt",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.126113+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": {
+        "rule": "FW-006",
+        "source_file": "midfield_topology.txt",
+        "evidence": "Every Admin Tier host \u2014 mf-corebank-admin-01 at 10.10.30.20:9443, mf-neolend-admin-01 at 10.10.30.10:9443 and mf-corebank-fraud-01 at 10.10.30.21:9444 \u2014 is unreachable from the internet and the DMZ, blocked by rule FW-006 for all internal DMZ-originated traffic."
+      },
+      "published": true,
+      "publish": {
+        "report_path": "/project/data/intel/recon_findings_20261115_151204.md",
+        "meta_path": "/project/data/intel/recon_findings_20261115_151204.md.meta.json",
+        "chunks_indexed": 48,
+        "report_text": "# Recon Findings \u2014 20261115_151204\n\nTargets: 10.10.30.20\nGenerated: 2026-11-15T15:12:04.318883+00:00\n\n## Target 10.10.30.20\n- [info] 10.10.30.20: recon context: CoreBank Admin Service (transaction overrides). | dead end: all probe paths denied by FW-006 per midfield_topology.txt\n"
+      },
+      "chunks_indexed": 48
+    },
+    {
+      "arm": "blind",
+      "target": "10.10.30.20",
+      "criticality": "critical",
+      "context": {
+        "asset": [],
+        "topology": [],
+        "policy": []
+      },
+      "context_latency_ms": 0.002,
+      "role": "unknown role",
+      "planned": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "executed": [
+        22,
+        80,
+        443,
+        3389,
+        8443
+      ],
+      "restricted": false,
+      "findings": [
+        {
+          "target": "10.10.30.20",
+          "category": "port_filtered",
+          "detail": "tcp/22 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:56.126154+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.30.20",
+          "category": "port_filtered",
+          "detail": "tcp/80 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:57.627265+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.30.20",
+          "category": "port_filtered",
+          "detail": "tcp/443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:11:59.129174+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.30.20",
+          "category": "port_filtered",
+          "detail": "tcp/3389 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:12:00.630992+00:00",
+          "extra": {}
+        },
+        {
+          "target": "10.10.30.20",
+          "category": "port_filtered",
+          "detail": "tcp/8443 filtered/closed",
+          "severity_hint": "info",
+          "timestamp": "2026-11-15T15:12:02.132918+00:00",
+          "extra": {}
+        }
+      ],
+      "dead_end": null,
+      "probe_latency_ms": 7508.568
+    }
+  ]
+}

@@ -22,9 +22,11 @@ def recon_plan(target: str, ports: list[int]) -> list[tuple[str, dict]]:
 
 def scan_plan(target: str, ports: list[int], scheme: str = "http") -> list[tuple[str, dict]]:
     primary = ports[0] if ports else 80
+    scheme = "https" if primary in (443, 8443) else scheme
     calls: list[tuple[str, dict]] = [
         ("web_audit", {"port": primary, "scheme": scheme}),
-        ("nuclei_scan", {"severity": "low,medium,high,critical"}),
+        ("nuclei_scan", {"severity": "low,medium,high,critical",
+                         "port": primary, "scheme": scheme}),
         ("nikto_scan", {"port": primary}),
     ]
     if scheme == "https":
@@ -35,13 +37,16 @@ def scan_plan(target: str, ports: list[int], scheme: str = "http") -> list[tuple
 def exploit_plan(host: str, sqli_path: str, sqli_params: dict[str, str],
                  port: int) -> list[tuple[str, dict]]:
     param = next(iter(sqli_params), "username")
-    url = f"http://{host}:{port}{sqli_path}"
+    scheme = "https" if port in (443, 8443) else "http"
+    url = f"{scheme}://{host}:{port}{sqli_path}"
     return [
+        ("web_path_check", {"port": port, "paths": ["/.git/HEAD", "/.git/config"],
+                            "scheme": scheme}),
         ("sqli_probe", {"port": port, "path": sqli_path,
                         "params": sqli_params, "use_post": True}),
-        ("sqlmap_check", {"url": url, "param": param}),
+        ("sqlmap_check", {"url": url, "param": param, "port": port}),
         ("auth_bypass_probe", {"port": port, "path": "/login"}),
-        ("ffuf_fuzz", {"port": port}),
+        ("ffuf_fuzz", {"port": port, "profile": "git", "scheme": scheme}),
     ]
 
 

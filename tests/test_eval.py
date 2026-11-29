@@ -95,14 +95,15 @@ def indexed_eval(tmp_path_factory, embedder):
 
 class TestSnapshotTarget:
     def test_aware_arm_reads_context_and_plans(self, indexed_eval):
-        agent = ReconAgent(targets=["10.10.90.20"], context_enabled=True)
-        snap = snapshot_target(agent, "10.10.90.20", probe=False)
+        agent = ReconAgent(targets=["10.10.40.30"], context_enabled=True)
+        snap = snapshot_target(agent, "10.10.40.30", probe=False)
         assert snap["arm"] == "aware"
         assert snap["context_latency_ms"] > 0
-        # Plan stays inside the candidate universe and honours the SQL hint
-        # from the retrieved People-Ops asset doc (1433 probed first).
+        # Plan stays inside the candidate universe and honours hints from the
+        # retrieved DB-tier/topology docs (HTTPS first, then the SQL hint).
         assert set(snap["planned"]) <= set(CANDIDATE_PORTS)
-        assert snap["planned"][0] == 1433
+        assert snap["planned"][0] == 443
+        assert 1433 in snap["planned"]
         assert snap["executed"] == []
         assert snap["findings"] == []
 

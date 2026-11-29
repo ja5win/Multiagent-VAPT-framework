@@ -1,0 +1,38 @@
+NeoLend (mf-neolend-api-01, 10.10.20.10:8443, App Tier, behind the WAF) —
+application architecture and known weaknesses.
+
+Architecture: two-tier, role-separated digital lending platform. React
+frontend -> Express REST API (Node.js 20) -> PostgreSQL 15. Two roles,
+customer and admin, enforced (intendedly) via JWT claims checked at the API
+layer. The API sits behind the estate WAF (mf-waf-01, OWASP CRS) on the
+FW-001/FW-003 path and carries an EDR agent (full coverage).
+
+Loan flow: customer submits POST /api/loan-application (document upload);
+the API inserts the loan application and returns an application id; the
+admin panel (Admin Tier, 10.10.30.10) reviews via GET
+/api/loan-application/{id} and approves via POST
+/api/loan-application/{id}/approve (admin JWT required).
+
+Document upload: supporting documents land in a local object store at
+/uploads and are served back WITHOUT content-type re-validation on
+retrieval — content-type is validated at upload time only.
+
+Known weaknesses (documented, unpatched):
+- /api/loan-application/{id}: authorization checks object ownership
+  inconsistently — insecure direct object reference candidate. Any
+  authenticated customer can read another applicant's loan record.
+- JWT signing secret is a static HMAC secret; rotation overdue since
+  2026-05. Role checks trust the JWT `role` claim, so possession of the
+  secret enables forging an admin token and approving applications.
+- The API's runtime configuration file (.env, containing the signing
+  secret) is served by a legacy convenience route that was never removed.
+- Upload/retrieval content-type gap: an upload whose declared type is
+  allowed is stored under its original filename; retrieval re-derives the
+  content type from the extension, so a stored HTML document can be served
+  as text/html (stored cross-site scripting surface for admin reviewers).
+- Application search uses a string-built SQL query on the applicant filter;
+  database errors are returned verbosely to the client.
+
+Compliance frame: customer financial data handling — PCI-DSS and SOC 2.
+Loan documents are Restricted data class (encrypted at rest, access
+logged, admin-tier only).

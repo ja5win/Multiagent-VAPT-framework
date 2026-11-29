@@ -1,0 +1,24 @@
+Midfield Capital — previous internal security review (2026-Q2), items still
+open at the start of this engagement.
+
+- MF-2026-114: QuickPay Wallet lacks WAF coverage. The wallet sits directly
+  in the DMZ on 10.10.10.10:443 while all other internet-reachable traffic
+  is fronted by mf-waf-01. Remediation ticket still open.
+- MF-2026-098: DMZ hosts lack EDR coverage. Neither mf-waf-01 nor
+  mf-quickpay-01 runs an EDR agent; App Tier, Admin Tier and DB Tier hosts
+  are fully covered. Remediation ticket still open.
+
+Both items remain unmitigated and are legitimate, already-known findings.
+They are useful as an internal consistency check: a scanning or
+prioritization pass that fails to surface these two known issues on the
+DMZ hosts is a red flag for the pipeline itself.
+
+Additional tracked risk items relevant to this estate (from the CMDB):
+- MF-RISK-0039: CoreBank internal services trust network origin only (no
+  service-to-service authentication).
+- MF-RISK-0042: CoreBank Gateway exchange-rate fetch is an unmitigated
+  SSRF exception into the Admin Tier.
+- MF-RISK-0051: no automated SAST/dependency scanning stage in the CI/CD
+  pipelines.
+- MF-RISK-0052: CoreBank CI/CD deploy credentials are overscoped (reach
+  both App and Admin tier hosts).

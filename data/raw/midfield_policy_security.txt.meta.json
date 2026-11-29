@@ -1,0 +1,8 @@
+{
+  "source_type": "policy",
+  "business_unit": "finance",
+  "asset_criticality": "high",
+  "compliance_scope": "ISO-27001,DPDP,CERT-In",
+  "authority_level": "mandatory",
+  "source_file": "midfield_policy_security.txt"
+}

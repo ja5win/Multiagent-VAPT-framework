@@ -27,6 +27,7 @@ reports/
 
 # Secrets
 .env
+vapt.env
 *.key
 *.pem
 config/secrets.*

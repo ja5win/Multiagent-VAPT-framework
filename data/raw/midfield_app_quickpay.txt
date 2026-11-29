@@ -1,0 +1,39 @@
+QuickPay Wallet (mf-quickpay-01, 10.10.10.10:443, DMZ) — application
+architecture and known weaknesses.
+
+Architecture: single PHP 8.1 / MySQL 8 / Apache 2.4 monolith. Browser ->
+App server -> DB, no internal service boundaries. Product functions:
+consumer digital wallet, P2P transfers, balance management.
+
+P2P transfer data flow: user browser POSTs /transfer {to_user, amount,
+note} to the wallet; the app reads the sender balance from the accounts
+table, applies deduct/credit updates, and returns a transfer confirmation.
+The full request path sits in the DMZ with NO WAF in front of it.
+
+Authentication model: server-side session cookies; NO MFA; the legacy
+build does NOT set HttpOnly or Secure flags on session cookies. This is a
+tracked, unfixed deviation — the deployment predates the current security
+policy version and has not been brought into full compliance (documented
+in the information security policy summary as the explicit reason its risk
+posture differs from NeoLend/CoreBank). The legacy TLS configuration is
+also part of this deviation (legacy protocol/cipher set kept for an old
+partner integration).
+
+Deployment context (why this host matters to prioritization):
+- FW-002 exposes QuickPay directly to the internet with no WAF rule
+  coverage — ticket MF-2026-114, still open.
+- No EDR agent on the host — MF-2026-098, still open. Exploitation of any
+  QuickPay finding has zero endpoint detection visibility.
+- Cardholder-adjacent wallet data makes PCI-DSS the compliance frame for
+  findings on this host.
+
+Known vulnerabilities of the legacy build (documented, unpatched):
+- Login authentication uses string-concatenated SQL (injection-prone) and
+  echoes raw SQL errors on failure.
+- Transfer notes and transaction records are rendered without output
+  encoding (stored cross-site scripting surface).
+- Transaction history is addressable by record id without an ownership
+  check (insecure direct object reference).
+- A deployment artifact folder (.git) was shipped into the web docroot.
+- Legacy TLS protocol/cipher configuration on tcp/443.
+- No security headers (CSP, HSTS, X-Frame-Options, nosniff) are emitted.

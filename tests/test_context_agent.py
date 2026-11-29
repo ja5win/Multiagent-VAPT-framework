@@ -38,10 +38,10 @@ class TestOrgContextAgent:
         assert ctx["topology"] == []
         assert ctx["policy"] == []
 
-    def test_dead_end_detection_fw014(self):
+    def test_dead_end_detection_fw006(self):
         agent = OrgContextAgent()
-        # Port 8080 on a pay-network target should be flagged as dead end
-        # based on the documented default-denial rule (MFW-014).
+        # Port 8080 on an internally-originated target should be flagged as
+        # dead end based on the documented default-denial rule (FW-006).
         finding = {
             "id": "TEST-DEAD",
             "target": "10.10.10.5",
@@ -50,7 +50,7 @@ class TestOrgContextAgent:
         }
         is_dead_end, reason = agent.analyze_reachability(finding, [])
         assert is_dead_end is True
-        assert "MFW-014" in reason
+        assert "FW-006" in reason
 
     def test_reachable_path_payment_443(self):
         agent = OrgContextAgent()
@@ -113,6 +113,22 @@ class TestOrgContextAgent:
         assert aware[0].id == "TEST-001"
         assert aware[1].id == "TEST-DEAD"
         assert aware[1].is_dead_end is True
+
+    def test_fallback_priority_uses_severity_not_only_pci(self, sample_finding):
+        agent = OrgContextAgent(context_enabled=False, use_llm=False)
+        text = (
+            f"{sample_finding['target']} — QuickPay Wallet. Role: payments. "
+            "Criticality: HIGH. PCI-DSS cardholder data. Exposure: internal."
+        )
+        chunk = {"text": text, "source_file": "asset.md"}
+
+        def analyze(severity, cvss):
+            finding = dict(sample_finding, severity=severity, cvss_score=cvss)
+            return agent._fallback_context_analyzer(finding, [chunk], [], [chunk])
+
+        assert analyze("CRITICAL", 9.8)["adjusted_priority"] == "P1 - Immediate"
+        assert analyze("INFO", 0.0)["adjusted_priority"] == "P4 - Low / Hygiene"
+        assert analyze("LOW", 3.0)["adjusted_priority"] == "P3 - Moderate"
 
     def test_generate_markdown_reports(self, sample_finding):
         agent = OrgContextAgent(context_enabled=True, use_llm=False)

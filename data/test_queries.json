@@ -2,31 +2,73 @@
   {
     "query": "What are the compliance requirements for card payment systems?",
     "filters": null,
-    "expected_source_files": ["midfields_pci_policy.txt"],
-    "expected_keywords": ["PCI-DSS", "cardholder"]
+    "expected_source_files": ["midfield_policy_compliance.txt"],
+    "expected_keywords": ["PCI-DSS", "QuickPay", "CoreBank"]
   },
   {
-    "query": "Business criticality of asset 10.10.10.5",
+    "query": "Business criticality of the CoreBank Gateway asset",
     "filters": {"source_type": "asset"},
-    "expected_source_files": ["midfields_assets_payments.txt"],
-    "expected_keywords": ["payments gateway", "high"]
+    "expected_source_files": ["midfield_assets_applications.txt"],
+    "expected_keywords": ["CRITICAL", "mf-corebank-gw-01", "Core Platform Team"]
   },
   {
-    "query": "Firewall rules restricting internal access to the payments network",
+    "query": "Firewall rules restricting access to the Admin Tier",
     "filters": {"source_type": "topology"},
-    "expected_source_files": ["midfields_topology.txt"],
-    "expected_keywords": ["DMZ", "MFW-014"]
+    "expected_source_files": ["midfield_topology.txt"],
+    "expected_keywords": ["FW-005", "FW-006", "DENY"]
   },
   {
-    "query": "Where are the People Ops records located and who can reach them?",
-    "filters": {"source_type": "topology"},
-    "expected_source_files": ["midfields_topology.txt"],
-    "expected_keywords": ["10.10.90.20", "HR"]
-  },
-  {
-    "query": "How often is the payments gateway patched?",
+    "query": "Where is the SSRF weakness in the exchange rate feature?",
     "filters": {"source_type": "asset"},
-    "expected_source_files": ["midfields_assets_payments.txt"],
-    "expected_keywords": ["monthly"]
+    "expected_source_files": ["midfield_app_corebank.txt"],
+    "expected_keywords": ["MF-RISK-0042", "provider URL"]
+  },
+  {
+    "query": "Which internet-facing host has no WAF coverage and why does that matter?",
+    "filters": null,
+    "expected_source_files": ["midfield_topology.txt", "midfield_app_quickpay.txt", "midfield_prior_findings.txt"],
+    "expected_keywords": ["MF-2026-114", "no WAF", "10.10.10.10"]
+  },
+  {
+    "query": "Which hosts have no EDR agent coverage?",
+    "filters": null,
+    "expected_source_files": ["midfield_edr_config.txt", "midfield_prior_findings.txt"],
+    "expected_keywords": ["mf-quickpay-01", "mf-waf-01", "MF-2026-098"]
+  },
+  {
+    "query": "How does the NeoLend loan approval authorization work?",
+    "filters": {"source_type": "asset"},
+    "expected_source_files": ["midfield_app_neolend.txt"],
+    "expected_keywords": ["JWT", "role", "admin"]
+  },
+  {
+    "query": "Do the internal CoreBank services authenticate to each other?",
+    "filters": {"source_type": "asset"},
+    "expected_source_files": ["midfield_app_corebank.txt"],
+    "expected_keywords": ["network origin", "MF-RISK-0039", "no additional"]
+  },
+  {
+    "query": "What is the blast radius if backup service credentials are stolen?",
+    "filters": null,
+    "expected_source_files": ["midfield_cloud_dr.txt", "midfield_cicd_stack.txt"],
+    "expected_keywords": ["cloud DR", "backup", "elevated"]
+  },
+  {
+    "query": "What are the rules of engagement and the authorized IP ranges?",
+    "filters": {"source_type": "policy"},
+    "expected_source_files": ["midfield_roe_authorization.txt"],
+    "expected_keywords": ["10.10", "non-destructive", "allow-list"]
+  },
+  {
+    "query": "How are CI/CD deploy credentials scoped and what is the risk?",
+    "filters": {"source_type": "asset"},
+    "expected_source_files": ["midfield_cicd_stack.txt"],
+    "expected_keywords": ["MF-RISK-0052", "overscop", "Admin tier"]
+  },
+  {
+    "query": "What data classification applies to loan documents?",
+    "filters": {"source_type": "policy"},
+    "expected_source_files": ["midfield_policy_security.txt", "midfield_app_neolend.txt"],
+    "expected_keywords": ["Restricted", "loan documents"]
   }
 ]

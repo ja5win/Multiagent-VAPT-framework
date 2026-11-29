@@ -27,7 +27,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from config import LLM_BASE_URL, LLM_MODEL
+from config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 from org_rag_phase1.src.index import index_stats, reset_collection
 from org_rag_phase1.src.ingest import ingest_all
 from org_rag_phase1.src.index import index_chunks
@@ -36,8 +36,21 @@ from org_rag_phase1.src.agents.recon import check_target_allowed
 from vapt_app import agents
 from vapt_app.state import PipelineError, PipelineState
 
-app = FastAPI(title="Midfields VAPT pipeline", version="1.0")
+app = FastAPI(title="Midfield Capital VAPT pipeline", version="1.0")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+_NO_CACHE_UI = {"/", "/index.html", "/app.css", "/app.js"}
+
+
+@app.middleware("http")
+async def no_cache_ui(request, call_next):
+    """The UI is served from an open browser tab during demos; never let a
+    stale app.js keep rendering the previous version after a server restart."""
+    response = await call_next(request)
+    if request.url.path in _NO_CACHE_UI:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
 
 # one stage at a time per session (ui + api share this lock table)
 _RUNNING: dict[str, bool] = {}
@@ -85,15 +98,19 @@ def _check_host(target: str, scope_hosts: list[str]) -> None:
 
 @app.get("/api/model")
 def model_status() -> dict:
-    """Probe the local LLM — the UI shows exactly what will drive the runs."""
+    """Probe the configured OpenAI-compatible LLM."""
     probe = {"base_url": LLM_BASE_URL, "model": LLM_MODEL, "reachable": False,
              "error": None}
+    headers = ({"Authorization": f"Bearer {LLM_API_KEY}"}
+               if LLM_API_KEY else {})
     try:
         r = requests.post(f"{LLM_BASE_URL.rstrip('/')}/chat/completions",
                           json={"model": LLM_MODEL, "messages": [{"role": "user",
-                                "content": "reply ok"}], "max_tokens": 4},
-                          timeout=6)
+                                 "content": "reply ok"}], "max_tokens": 4},
+                          timeout=15, headers=headers)
         probe["reachable"] = r.status_code == 200
+        if not probe["reachable"]:
+            probe["error"] = f"HTTP {r.status_code}"
     except requests.RequestException as exc:
         probe["error"] = f"{type(exc).__name__}: {exc}"
     return probe
@@ -163,6 +180,8 @@ def run_stage_stream(sid: str, n: int) -> StreamingResponse:
     q: "queue.Queue[str | None]" = queue.Queue()
 
     def emit(kind: str, payload: dict) -> None:
+        if kind != "stage_done":
+            state.record_event(n, kind, payload)
         q.put(f"event: {kind}\ndata: {json.dumps(payload, default=str)}\n\n")
 
     def work() -> None:

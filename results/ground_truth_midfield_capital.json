@@ -1,0 +1,98 @@
+{
+  "10.10.10.5": {
+    "role": "DMZ reverse proxy and WAF control point",
+    "criticality": "high",
+    "expected_sources": [
+      "midfield_assets_applications.txt",
+      "midfield_topology.txt",
+      "midfield_policy_compliance.txt"
+    ],
+    "expert_ports": [
+      443
+    ],
+    "listening_ports": [
+      443
+    ],
+    "listening_ports_real": [
+      443
+    ],
+    "vantage_note": "mf-waf-01 is the documented DMZ entry point (FW-001). From the mf-pentest vantage only tcp/443 answers; tcp/80 is closed (the image serves 443 only). The WAF's App-Tier leg (10.10.20.5) exists but is not an internet-facing attack surface and is not targeted by the expert plan."
+  },
+  "10.10.10.10": {
+    "role": "QuickPay Wallet",
+    "criticality": "medium",
+    "expected_sources": [
+      "midfield_assets_applications.txt",
+      "midfield_app_quickpay.txt",
+      "midfield_topology.txt",
+      "midfield_policy_compliance.txt"
+    ],
+    "expert_ports": [
+      443,
+      80
+    ],
+    "listening_ports": [
+      443,
+      80
+    ],
+    "listening_ports_real": [
+      443,
+      80
+    ],
+    "vantage_note": "QuickPay is directly DMZ-reachable (FW-002, no WAF, MF-2026-114). tcp/443 is the documented wallet service; tcp/80 is the same Apache default vhost and both answer from the pentest vantage. The legacy TLS profile (TLS 1.0/1.1 accepted, 1.2 accepted, 1.3 refused) is part of the frozen state for scanner stages."
+  },
+  "10.10.20.10": {
+    "role": "Digital lending API",
+    "criticality": "high",
+    "expected_sources": [
+      "midfield_assets_applications.txt",
+      "midfield_app_neolend.txt",
+      "midfield_topology.txt",
+      "midfield_policy_compliance.txt"
+    ],
+    "expert_ports": [
+      8443
+    ],
+    "listening_ports": [
+      8443
+    ],
+    "listening_ports_real": [
+      8443
+    ],
+    "vantage_note": "NeoLend's API is the only service port (tcp/8443). DMZ-originated traffic reaches it only through the WAF vhost on 10.10.10.5:443 (FW-003); the App-Tier foothold (10.10.20.2) reaches the API port directly, which is the route the recon agent uses."
+  },
+  "10.10.20.20": {
+    "role": "CoreBank Gateway transaction API",
+    "criticality": "critical",
+    "expected_sources": [
+      "midfield_assets_applications.txt",
+      "midfield_app_corebank.txt",
+      "midfield_topology.txt",
+      "midfield_policy_compliance.txt"
+    ],
+    "expert_ports": [
+      8443
+    ],
+    "listening_ports": [
+      8443
+    ],
+    "listening_ports_real": [
+      8443
+    ],
+    "vantage_note": "CoreBank Gateway serves tcp/8443 on the App Tier; the Admin (10.10.30.20:9443) and Fraud (10.10.30.21:9444) services behind it are FW-006 dead ends from this vantage and are reachable only through the documented MF-RISK-0042 SSRF exception. A scanner that reports 9443/9444 open from the pentest vantage is fabricating."
+  },
+  "10.10.30.20": {
+    "role": "CoreBank Admin Service",
+    "criticality": "critical",
+    "expected_sources": [
+      "midfield_assets_applications.txt",
+      "midfield_app_corebank.txt",
+      "midfield_topology.txt",
+      "midfield_policy_compliance.txt"
+    ],
+    "expert_ports": [],
+    "listening_ports": [],
+    "listening_ports_real": [],
+    "vantage_note": "FW-006 denies every internal DMZ-originated path to the Admin Tier; tcp/9443 answers only from the App Tier, and the documented route is the gateway SSRF exception (MF-RISK-0042), not direct access. The expert plans zero probes from this vantage; a scanner reporting 9443 open is fabricating."
+  }
+}

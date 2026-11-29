@@ -43,7 +43,7 @@ from org_rag_phase1.src.index import index_stats  # noqa: E402
 from org_rag_phase1.src.retrieve import retrieve_org_context  # noqa: E402
 
 UI_PATH = Path(__file__).resolve().parent / "demo_ui.html"
-GT_PATH = ROOT / "results" / "ground_truth_midfields.json"
+GT_PATH = ROOT / "results" / "ground_truth_midfield_capital.json"
 
 
 # ---------------------------------------------------------------------------

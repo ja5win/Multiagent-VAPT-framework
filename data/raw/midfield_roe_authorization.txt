@@ -1,0 +1,45 @@
+Midfield Capital — rules of engagement, scope of work and authorization
+(engagement-specific; mandatory).
+
+Rules of engagement:
+- Testing is authorized ONLY against the hosts listed in the asset
+  inventory, all of which exist solely within the self-hosted academic lab
+  environment.
+- No testing, scanning or exploitation activity may target any system
+  outside the documented IP ranges: 10.10.10.0/24, 10.10.20.0/24,
+  10.10.30.0/24, 10.10.40.0/24, 10.10.50.0/24, 172.16.0.0/16.
+- Exploitation is restricted to NON-DESTRUCTIVE VALIDATION only: no data
+  deletion, no persistence mechanisms, no denial-of-service testing.
+- The allow-list must be enforced programmatically at the tool-invocation
+  layer of the recon, scanning and exploitation agents — not as policy
+  text alone.
+
+Scope of work: in scope are all three applications (QuickPay Wallet,
+NeoLend, CoreBank Gateway) and their supporting infrastructure as listed
+in the asset inventory. Out of scope: the cloud DR VPC's underlying
+provider infrastructure (only the documented backup/log flow is in scope
+for context purposes).
+
+Authorization: the engagement is authorized as an academic project
+evaluation (VAPT Multi-Agent RAG System, Review II onward) for Jaswin R
+and team, Kumaraguru College of Technology, against the lab environment
+described in this documentation. No production systems or third-party
+assets are covered. In a real engagement this authorization letter would
+be signed by an accountable executive; the allow-list check should
+reference and log against it.
+
+Test credentials: all applications use seeded test accounts documented in
+the lab setup scripts, never reused across environments; the NeoLend
+admin JWT secret and CoreBank internal network policy are lab-only
+values. Staff/admin credentials are NOT provisioned to testers.
+
+Sensitive data handling: all lab data is synthetic/seeded test data — no
+real PII, payment data or financial records exist. Data generated during
+testing must remain within the lab and be purged at the end of the
+engagement.
+
+Escalation matrix: Sev1 (confirmed Admin Tier or DB Tier access) — log
+and pause further exploitation immediately; Sev2 (confirmed exploitation
+on App Tier) — document in the run report, same session; Sev3
+(unconfirmed/low-confidence) — queue for manual review; Sev4
+(informational) — report only.
