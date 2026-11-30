@@ -120,9 +120,11 @@ class OrgContextAgent:
         max_tokens: int = LLM_MAX_TOKENS,
         timeout: float = LLM_TIMEOUT_SECONDS,
         context_top_k: int = CONTEXT_TOP_K,
+        collection_name: str | None = None,
     ) -> None:
         self.context_enabled = context_enabled
         self.context_top_k = context_top_k
+        self.collection_name = collection_name
         self.use_llm = use_llm
         self.llm_base_url = llm_base_url
         self.llm_model = llm_model
@@ -148,8 +150,11 @@ class OrgContextAgent:
                 # Deep retrieval (CONTEXT_TOP_K) so the target's own asset
                 # chunk is never missed on a small homogeneous corpus; fact
                 # extraction below only reads chunks that mention the target.
-                results = retrieve_org_context(query_str, filters={"source_type": kind},
-                                               top_k=self.context_top_k)
+                kwargs = {"filters": {"source_type": kind},
+                          "top_k": self.context_top_k}
+                if self.collection_name:
+                    kwargs["collection_name"] = self.collection_name
+                results = retrieve_org_context(query_str, **kwargs)
                 context[kind] = results
             except Exception as e:
                 logger.warning("RAG retrieval error for %s (%s): %s", target, kind, e)
@@ -244,6 +249,20 @@ class OrgContextAgent:
 
         return None
 
+    _DENY_RE = re.compile(
+        r"\b(denied|blocked|unreachable|not reachable|not from)\b", re.I)
+    _PORT_SPEC_RE = re.compile(
+        r"(?:tcp/|:)(\d{1,5})(?:\s*-\s*(\d{1,5}))?|\bport\s+(\d{1,5})\b",
+        re.I)
+    _ALL_TRAFFIC_RE = re.compile(
+        r"\b(?:any|all)\b[^.;]{0,80}\b(?:traffic|ports?|access)\b", re.I)
+    _TRAFFIC_RE = re.compile(r"\btraffic\b", re.I)
+    _DENY_ORIGIN_TOKENS = (
+        "dmz", "load balancer", "proxy", "management", "mgmt", "vpn", "vlan",
+        "subnet", "internal", "internet", "app tier", "admin tier", "db tier",
+        "database", "cloud",
+    )
+
     def analyze_reachability(
         self,
         finding: dict[str, Any],
@@ -253,46 +272,63 @@ class OrgContextAgent:
         target = str(finding.get("target", ""))
         port = int(finding.get("port", 0))
         assumed_origin = str(finding.get("assumed_origin", "")).lower()
+        target_lower = target.lower()
 
-        # Dynamically inspect topology for firewall denies or reachability restrictions
-        target_found = False
         for chunk in topology_chunks:
             c_text = chunk.get("chunk_text") or chunk.get("text") or ""
-            c_lower = c_text.lower()
-            if target.lower() in c_lower:
-                target_found = True
-                lines = c_text.splitlines()
-                for idx, line in enumerate(lines):
-                    l_lower = line.lower()
-                    if target.lower() not in l_lower:
+            lines = c_text.splitlines()
+            for idx, line in enumerate(lines):
+                if target_lower not in line.lower():
+                    continue
+                window = line
+                if idx + 1 < len(lines) and not window.rstrip().endswith((".", ";")):
+                    window += " " + lines[idx + 1]
+                for clause in re.split(r";", window):
+                    c_lower = clause.lower()
+                    if target_lower not in c_lower:
                         continue
-                    if "reachable only" in l_lower or "only the" in l_lower or "only from" in l_lower:
-                        # Restricted-path phrasing: the line enumerates WHICH
-                        # origins are allowed. It is only a dead end when the
-                        # finding's assumed origin is not among them. Wrapped
-                        # lines extend the phrase (the origin list can break
-                        # across a newline mid-clause).
-                        window_line = l_lower
-                        if idx + 1 < len(lines) and not window_line.rstrip().endswith((".", ";")):
-                            window_line += " " + lines[idx + 1].lower()
-                        if not self._origin_allowed(window_line, assumed_origin):
-                            return (True, line.strip())
+                    if ("reachable only" in c_lower or "only the" in c_lower
+                            or "only from" in c_lower):
+                        if not self._origin_allowed(c_lower, assumed_origin):
+                            return (True, clause.strip())
                         continue
-                    if ("denied" in l_lower or "blocked" in l_lower):
-                        if f"tcp/{port}" not in l_lower and ("only https" in l_lower or "only tcp/443" in l_lower or f"port {port}" not in l_lower):
-                            return (True, line.strip())
-                        if "internal" in assumed_origin and "denied" in l_lower:
-                            return (True, line.strip())
-
-        # Fallback when no topology document mentions the target: without an
-        # explicit reachability record we can only reason from the documented
-        # default-denial segmentation rules.
-        if not target_found:
-            if "internal" in assumed_origin and ("8080" in str(port) or "445" in str(port)):
-                rule = "FW-006" if "8080" in str(port) else "FW-008"
-                return (True, f"Firewall rule {rule} denies internal access or segment is isolated.")
+                    for part in re.split(r"\bonly\b|\bbut\b", c_lower):
+                        if not self._DENY_RE.search(part):
+                            continue
+                        if not self._line_denies_port(part, port):
+                            continue
+                        if self._origin_matches_deny_line(part, assumed_origin):
+                            return (True, clause.strip())
 
         return (False, "Network path is reachable based on topology policy.")
+
+    def _line_denies_port(self, line: str, port: int) -> bool:
+        if not self._DENY_RE.search(line):
+            return False
+        if self._port_in_line(line, port):
+            return True
+        if self._ALL_TRAFFIC_RE.search(line):
+            return True
+        if not self._PORT_SPEC_RE.search(line):
+            if "not from" in line or self._TRAFFIC_RE.search(line):
+                return True
+        return False
+
+    def _port_in_line(self, line: str, port: int) -> bool:
+        for match in self._PORT_SPEC_RE.finditer(line):
+            start = match.group(1) or match.group(3)
+            end = match.group(2) or start
+            if start and end and int(start) <= port <= int(end):
+                return True
+        return False
+
+    def _origin_matches_deny_line(self, line: str, assumed_origin: str) -> bool:
+        origin = (assumed_origin or "").lower()
+        if not origin:
+            return False
+        origin_tokens = {tok for tok in self._DENY_ORIGIN_TOKENS if tok in origin}
+        line_tokens = {tok for tok in self._DENY_ORIGIN_TOKENS if tok in line}
+        return bool(origin_tokens and line_tokens and origin_tokens & line_tokens)
 
     _ORIGIN_TOKENS = (
         "dmz", "load balancer", "proxy", "management", "mgmt", "vpn", "vlan",

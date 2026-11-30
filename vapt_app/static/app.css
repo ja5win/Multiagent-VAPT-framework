@@ -1,4 +1,4 @@
-/* Midfield Capital VAPT — dark ops console */
+/* Context-aware VAPT — dark ops console */
 :root {
   --bg: #07090d;
   --panel: #0d1117;
@@ -111,3 +111,41 @@ a.rep { color: var(--green); }
   color: #ffb0b0; border-radius: 6px; padding: 10px 14px;
   margin: 0 0 14px; font-size: 13px; display: none;
 }
+
+
+/* engagement setup */
+#setup {
+  border: 1px solid #2a2f3a;
+  background: #0d1117;
+  margin: 10px 14px 0;
+  padding: 12px 14px;
+}
+.setup-head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.setup-head h2 { margin:0; font-size:13px; letter-spacing:.12em; text-transform:uppercase; }
+.setup-panel { margin-top:10px; border-top:1px solid #202632; padding-top:10px; }
+.setup-panel p { margin:4px 0 10px; color:#9aa4b2; font-size:12px; max-width:1000px; }
+.upload-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0; }
+.filebtn {
+  display:inline-block; border:1px solid #3a4352; background:#151b24; color:#d6dde8;
+  padding:7px 10px; font-size:11px; cursor:pointer; letter-spacing:.04em;
+}
+.filebtn input { display:none; }
+.doc-list {
+  max-height:190px; overflow:auto; border:1px solid #202632; background:#090d13;
+  padding:7px 9px; font-size:11px; color:#aab4c2;
+}
+.doc-row { display:flex; justify-content:space-between; gap:12px; padding:2px 0; border-bottom:1px solid #151b24; }
+.doc-row:last-child { border-bottom:0; }
+.consent { display:flex; align-items:flex-start; gap:8px; font-size:11px; color:#b9c2cf; margin:9px 0; }
+.consent input { margin-top:2px; }
+.analysis-status { font-size:12px; color:#9aa4b2; margin:8px 0; }
+.progress { height:8px; background:#151b24; border:1px solid #2a3340; margin:6px 0; }
+.progress > span { display:block; height:100%; background:#2f8f5b; width:0; }
+.analysis-docs { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:7px; margin-top:8px; }
+.analysis-card { border:1px solid #202632; background:#0b1017; padding:8px; font-size:11px; color:#b9c2cf; }
+.analysis-card b { color:#e3e8ef; }
+.analysis-card .tag { display:inline-block; border:1px solid #334052; padding:1px 4px; margin:2px 3px 2px 0; font-size:10px; color:#9fb0c6; }
+.company-brief { white-space:pre-wrap; font-size:12px; color:#c9d2de; border-left:2px solid #2f8f5b; padding:8px 10px; margin-top:10px; background:#0a0f15; }
+#evaluation-panel textarea, .review textarea { width:100%; min-height:78px; box-sizing:border-box; }
+#evaluation-panel textarea { min-height:120px; }
+#run-stage { margin-right:8px; }

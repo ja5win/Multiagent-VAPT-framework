@@ -1,7 +1,7 @@
 """Report Agent (5) synthesis: Markdown + PDF.
 
 The report is a straight synthesis of the upstream artifacts — recon tools,
-scan findings, the prioritization comparisons, exploitation confirmations and
+scan findings, the prioritization comparisons, validation confirmations and
 the operator's own review notes — plus the remediation/compliance text served
 from the shared RAG. No security tooling runs here. PDF via reportlab."""
 
@@ -22,17 +22,32 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
     lines: list[str] = []
     ap = lambda s: html.escape(str(s or ""))          # noqa: E731
 
-    lines.append("# Midfield Capital VAPT Engagement Report")
+    mode = data.get("mode", "midfield")
+    company = data.get("company") or "Midfield Capital"
+    evaluation = mode == "evaluation"
+    lines.append("# HackTheBox Evaluation Report" if evaluation
+                 else f"# {company} VAPT Engagement Report")
     lines.append(f"*Session `{data['session_id']}` · generated "
                  f"{time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}*")
     lines.append("")
     lines.append("## Engagement parameters")
     lines.append(f"- **Target:** {ap(data['target'])}")
+    if data.get("machine_name"):
+        lines.append(f"- **Machine:** {ap(data['machine_name'])}")
     if data.get("domain"):
         lines.append(f"- **Domain:** {ap(data['domain'])}")
+    lines.append(f"- **Mode:** `{ap(mode)}`")
     lines.append(f"- **Operator (human-in-the-loop):** {ap(data.get('operator', 'vapt-op'))}")
-    lines.append("- **Model pipeline:** every stage drove the shared org-RAG; "
-                 "drivers recorded per run below (LLM or honest fallback).")
+    if evaluation:
+        lines.append("- **Context:** evaluation mode — no organizational "
+                     "documents, topology, policy or compliance context. "
+                     "Prioritization is a context-blind CVSS/EPSS baseline.")
+    else:
+        lines.append("- **Context:** organization documents were indexed into "
+                     "this session's knowledge base; citations are shown per "
+                     "run below.")
+    lines.append("- **Model pipeline:** drivers are recorded per run below "
+                 "(LLM or honest fallback).")
     lines.append("")
 
     lines.append("## 1 · Recon")
@@ -44,7 +59,12 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
     lines.append(_stage_lines(scan, "Findings", "tools"))
     lines.append("")
 
-    lines.append("## 3 · Prioritization (context-aware)")
+    lines.append("## 3 · Prioritization (evaluation baseline)"
+                 if evaluation else "## 3 · Prioritization (context-aware)")
+    if evaluation:
+        lines.append("_Context-blind evaluation run: no organizational retrieval, "
+                     "citations, dead-end reasoning or compliance weighting._")
+        lines.append("")
     pri = _stage_summary(state_obj, 3, "stage3_prioritize.json")
     if pri:
         lines.append(_findings_rank_table(pri))
@@ -52,7 +72,7 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
         lines.append("_prioritize stage not run._")
     lines.append("")
 
-    lines.append("## 4 · Exploitation / validation (non-destructive)")
+    lines.append("## 4 · Validation evidence (non-destructive)")
     exp = _stage_summary(state_obj, 4, "stage4_exploit.json")
     lines.append(_stage_lines(exp, "Confirmed findings", "tools"))
     hits = _confirmed_finding_rows(exp)
@@ -76,29 +96,51 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
     lines.append("")
 
     lines.append("## Compliance retrieval base")
-    for kind, rows in sorted(kb.items()):
-        for r in rows[:2]:
-            lines.append(f"- *[{ap(kind)}]" f"({ap(r.get('source'))})*: "
-                         f"{ap((r.get('text') or '')[:200])}…")
+    if kb:
+        for kind, rows in sorted(kb.items()):
+            for r in rows[:2]:
+                lines.append(f"- *[{ap(kind)}]" f"({ap(r.get('source'))})*: "
+                             f"{ap((r.get('text') or '')[:200])}…")
+    elif evaluation:
+        lines.append("_Evaluation mode: no organizational compliance corpus was "
+                     "retrieved._")
+    else:
+        lines.append("_No compliance retrieval rows were returned._")
     lines.append("")
 
     lines.append("## Operator review trail (human in the loop)")
     for st in data["stages"]:
         run_note = (st.get("runs") or [{}])[-1].get("summary", "")[:300]
-        lines.append(f"### Stage {st['n']} · {st['name']} — `{st['status']}`")
+        status = st["status"]
+        if st["n"] == 5 and status == "running":
+            status = "awaiting_review"
+        lines.append(f"### Stage {st['n']} · {st['name']} — `{status}`")
         if run_note:
             lines.append(f"> {ap(run_note)}")
         if st.get("notes"):
             lines.append(f"**Operator notes:** {ap(st['notes'])}")
         lines.append("")
 
+    if evaluation and str(data.get("writeup") or "").strip():
+        lines.append("## Evaluation writeup reference")
+        lines.append("_Operator-supplied HTB writeup excerpt for manual "
+                     "side-by-side comparison._")
+        lines.append("")
+        lines.append(str(data["writeup"])[:6000])
+        lines.append("")
+
     lines.append("## Limitations & honesty statement")
     lines.append("- Tools not installed were **skipped**, never simulated — "
                  "as listed per stage above.")
-    lines.append("- Exploitation was confirmation-only (msf check / sqlmap "
-                 "--batch --level=1 --risk=1; benign python PoCs).")
+    lines.append("- Stage 4 is validation-only, not exploitation: msf check / "
+                 "sqlmap --batch --level=1 --risk=1 / GET path confirmation / "
+                 "benign python PoCs. No payloads, credential use or data "
+                 "access were performed.")
     lines.append("- Model-unreachable stages ran the documented deterministic "
                  "tool plan and are labelled `fallback-deterministic`.")
+    if evaluation:
+        lines.append("- Evaluation mode intentionally used no organizational "
+                     "documents; context-aware claims do not apply to this run.")
 
     path = Path(state_obj.dir) / f"report_{data['session_id']}.md"
     path.write_text("\n".join(lines), encoding="utf-8")
@@ -192,12 +234,13 @@ _SECTIONS = {
     "web_path": ("Exposed paths",
                  ["Git/backup/debug paths must be unreachable; protective "
                   "control at the reverse proxy layer."]),
-    "web_path_check": ("Exposed .git / file path",
-                       ["Block .git and backup/config paths at the reverse proxy.",
+    "web_path_check": ("Exposed sensitive path",
+                       ["Remove .env, backup, config and credential files from "
+                        "the web root; store secrets in a managed vault.",
                         "Rotate any credentials or tokens present in exposed "
                         "repository/config files.",
-                        "Add an automated check that .git/HEAD and .git/config "
-                        "return 404 from the perimeter."]),
+                        "Block .git, .env and backup paths at the reverse proxy "
+                        "and add a 404 regression check."]),
 }
 
 
@@ -209,7 +252,7 @@ def _finding_section(h: dict[str, Any], kb: dict[str, list[dict[str, Any]]]) -> 
     evidence = str(h.get("evidence", ""))[:300]
     compliance_src = (kb.get("compliance") or [{}])[0].get("source", "policy docs")
     return (
-        f"### {html.escape(str(base[0]))} — {html.escape(source)}\n"
+        f"### {html.escape(str(h.get('title') or base[0]))} — {html.escape(source)}\n"
         f"- **Evidence:** {html.escape(evidence)}\n"
         f"- **Remediation:**\n" +
         "".join("  1. **" + html.escape(step) + "**\n"
@@ -258,8 +301,9 @@ def write_pdf(md_path: str, pdf_path: str) -> None:
         else:
             flow.append(Paragraph(_inline(line), body))
 
+    title = md.splitlines()[0].lstrip("# ").strip() if md.splitlines() else ""
     doc = SimpleDocTemplate(pdf_path, pagesize=letter,
-                            title="Midfield Capital VAPT Engagement Report")
+                            title=title or "VAPT Engagement Report")
     doc.build(flow)
 
 

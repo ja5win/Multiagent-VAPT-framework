@@ -12,7 +12,7 @@ client = TestClient(app)
 
 def _new_session() -> str:
     r = client.post("/api/sessions", json={
-        "target": "10.10.20.30:8080", "scope_hosts": ["10.10.20.30"]})
+        "target": "10.10.20.10:8443", "scope_hosts": ["10.10.20.10"]})
     assert r.status_code == 200, r.text
     return r.json()["session_id"]
 
@@ -99,3 +99,98 @@ def test_model_and_kb_endpoints(monkeypatch) -> None:
 
 def test_unknown_session_404() -> None:
     assert client.get("/api/sessions/nope").status_code == 404
+
+
+# --------------------------------------------------------------------------
+# engagement modes / document upload
+
+
+def _new_mode_session(tmp_path, monkeypatch, mode: str, company: str = "",
+                      machine: str = "") -> str:
+    from vapt_app import state as state_mod
+    monkeypatch.setattr(state_mod, "PIPELINE_DIR", tmp_path)
+    r = client.post("/api/sessions", json={
+        "target": "10.10.10.10:443", "scope_hosts": ["10.10.10.10"],
+        "mode": mode, "company": company, "machine_name": machine,
+    })
+    assert r.status_code == 200, r.text
+    return r.json()["session_id"]
+
+
+def test_company_session_requires_documents_before_stage_one(tmp_path, monkeypatch) -> None:
+    sid = _new_mode_session(tmp_path, monkeypatch, "company", "Acme Bank")
+    r = client.get(f"/api/sessions/{sid}")
+    data = r.json()
+    assert data["mode"] == "company"
+    assert data["company"] == "Acme Bank"
+    assert data["kb_ready"] is False
+    assert data["kb_collection"].startswith("org_")
+    assert client.get(f"/api/sessions/{sid}/stage/1/run").status_code == 409
+
+
+def test_upload_requires_consent_and_company_mode(tmp_path, monkeypatch) -> None:
+    sid = _new_mode_session(tmp_path, monkeypatch, "company", "Acme Bank")
+    r = client.post(f"/api/sessions/{sid}/documents",
+                    files=[("files", ("policy.txt", b"policy", "text/plain"))],
+                    data={"consent": "false"})
+    assert r.status_code == 400
+    assert "consent" in r.text.lower()
+
+    mid = _new_mode_session(tmp_path, monkeypatch, "midfield")
+    r2 = client.post(f"/api/sessions/{mid}/documents",
+                     files=[("files", ("policy.txt", b"policy", "text/plain"))],
+                     data={"consent": "true"})
+    assert r2.status_code == 409
+
+
+def test_company_upload_marks_analysis_ready(tmp_path, monkeypatch) -> None:
+    from vapt_app import documents as docmod
+    sid = _new_mode_session(tmp_path, monkeypatch, "company", "Acme Bank")
+    monkeypatch.setattr(docmod, "reset_workspace", lambda state: None)
+    r = client.post(f"/api/sessions/{sid}/documents",
+                    files=[("files", ("policy.txt",
+                                      b"Acme PCI-DSS security policy",
+                                      "text/plain"))],
+                    data={"consent": "true"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["documents"][0]["filename"] == "policy.txt"
+    assert body["analysis"]["status"] == "ready"
+    assert body["analysis"]["total"] == 1
+
+    r2 = client.get(f"/api/sessions/{sid}/analysis")
+    assert r2.status_code == 200
+    assert r2.json()["analysis"]["status"] == "ready"
+
+
+def test_upload_blocked_after_pipeline_started(tmp_path, monkeypatch) -> None:
+    from vapt_app.state import PipelineState
+    sid = _new_mode_session(tmp_path, monkeypatch, "company", "Acme Bank")
+    state = PipelineState(sid)
+    state.data["kb_ready"] = True
+    state.begin_run(1)
+    r = client.post(f"/api/sessions/{sid}/documents",
+                    files=[("files", ("policy.txt", b"policy", "text/plain"))],
+                    data={"consent": "true"})
+    assert r.status_code == 409
+    assert "cannot be replaced" in r.text
+
+
+def test_evaluation_session_and_writeup_endpoint(tmp_path, monkeypatch) -> None:
+    sid = _new_mode_session(tmp_path, monkeypatch, "evaluation", machine="Example")
+    data = client.get(f"/api/sessions/{sid}").json()
+    assert data["mode"] == "evaluation"
+    assert data["machine_name"] == "Example"
+    assert data["context_enabled"] is False
+    assert data["kb_ready"] is True
+    assert data["kb_collection"] == ""
+    kb = client.get(f"/api/sessions/{sid}/kb")
+    assert kb.status_code == 200
+    assert kb.json()["total_chunks"] == 0
+    assert kb.json()["context_enabled"] is False
+
+    r = client.post(f"/api/sessions/{sid}/writeup",
+                    json={"writeup": "HTB writeup text"})
+    assert r.status_code == 200
+    assert r.json()["writeup_chars"] == len("HTB writeup text")
+    assert client.get(f"/api/sessions/{sid}").json()["writeup"] == "HTB writeup text"

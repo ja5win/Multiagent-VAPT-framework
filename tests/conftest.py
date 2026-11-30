@@ -61,12 +61,14 @@ def index_env(tmp_path, monkeypatch, embedder):
 
     index_mod._client = None
     index_mod._collection = None
+    index_mod._collections = {}
 
     env = SimpleNamespace(chroma_dir=chroma_dir)
     yield env
 
     index_mod._client = None
     index_mod._collection = None
+    index_mod._collections = {}
 
 
 @pytest.fixture()

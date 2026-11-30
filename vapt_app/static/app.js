@@ -1,8 +1,10 @@
-/* Midfield Capital VAPT pipeline — UI logic.
+/* Context-aware VAPT pipeline — UI logic.
    Talks only to the FastAPI API; SSE for live stage runs. */
 "use strict";
 
 const STAGES = ["RECON", "SCANNING", "PRIORITIZE", "EXPLOIT", "REPORT"];
+const STAGE_LABELS = { EXPLOIT: "VALIDATE" };
+const stageLabel = (name) => STAGE_LABELS[name] || name;
 const API = { base: "" };
 const ACTIVE_KEY = "vapt.activeSession";
 const stageKey = (sid) => `vapt.stage.${sid}`;
@@ -10,6 +12,15 @@ const hydrated = new Set();
 let state = null;        // pipeline state object
 let selected = 1;        // selected stage number
 let running = false;
+let uploading = false;
+let selectedFiles = [];
+let analysisTimer = null;
+
+const MODE_DEFAULTS = {
+  midfield:   { target: "10.10.10.10:443", scope: "10.10.10.10" },
+  company:    { target: "10.10.20.10:8443", scope: "10.10.20.10" },
+  evaluation: { target: "10.10.14.5", scope: "10.10.14.5" },
+};
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
@@ -33,6 +44,74 @@ function savedSession() {
   try { return localStorage.getItem(ACTIVE_KEY); } catch (_) { return null; }
 }
 
+function modeName(mode) {
+  return ({ midfield: "Midfield demo", company: "Company upload",
+            evaluation: "HTB evaluation" })[mode] || mode || "unknown";
+}
+function supportedDoc(name) {
+  return /\.(txt|md|pdf|docx)$/i.test(String(name || ""));
+}
+function fileKey(f) {
+  return `${f.name}:${f.size}:${f.lastModified}`;
+}
+function addFiles(fileList) {
+  const seen = new Set(selectedFiles.map(fileKey));
+  for (const f of Array.from(fileList || [])) {
+    if (!supportedDoc(f.name)) continue;
+    const key = fileKey(f);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    selectedFiles.push(f);
+  }
+  selectedFiles = selectedFiles.slice(0, 80);
+  renderDocList();
+}
+function renderDocList() {
+  const el = $("doc-list");
+  if (!el) return;
+  if (!selectedFiles.length) {
+    el.innerHTML = `<span class="dim">No documents selected. Choose the client folder or individual .txt/.md/.pdf/.docx files.</span>`;
+    return;
+  }
+  const total = selectedFiles.reduce((n, f) => n + f.size, 0);
+  el.innerHTML = selectedFiles.map((f, i) => `<div class="doc-row">
+      <span>${i + 1}. ${esc(f.webkitRelativePath || f.name)}</span>
+      <span class="dim">${(f.size / 1024).toFixed(1)} KB</span>
+    </div>`).join("") +
+    `<div class="doc-row"><b>${selectedFiles.length} file(s)</b><span class="dim">${(total / (1024 * 1024)).toFixed(2)} MB</span></div>`;
+}
+function syncModeUi(applyDefaults = true) {
+  const mode = $("s-mode").value || "midfield";
+  $("s-company").style.display = mode === "company" ? "" : "none";
+  $("s-machine").style.display = mode === "evaluation" ? "" : "none";
+  $("midfield-panel").style.display = mode === "midfield" ? "" : "none";
+  $("company-panel").style.display = mode === "company" ? "" : "none";
+  $("evaluation-panel").style.display = mode === "evaluation" ? "" : "none";
+  $("setup-mode").textContent = `· ${modeName(mode)}`;
+  $("setup-note").textContent = state
+    ? `session ${state.session_id}` : "configure and create a session";
+  const d = MODE_DEFAULTS[mode];
+  if (d && applyDefaults) {
+    const defaults = Object.values(MODE_DEFAULTS).map(x => x.target);
+    if (!$("s-target").value.trim() || defaults.includes($("s-target").value.trim()))
+      $("s-target").value = d.target;
+    const scopes = Object.values(MODE_DEFAULTS).map(x => x.scope);
+    if (!$("s-scope").value.trim() || scopes.includes($("s-scope").value.trim()))
+      $("s-scope").value = d.scope;
+  }
+}
+function applyStateToControls() {
+  if (!state) return;
+  $("s-mode").value = state.mode || "midfield";
+  $("s-company").value = state.company || "";
+  $("s-machine").value = state.machine_name || "";
+  $("s-target").value = state.target || "";
+  $("s-domain").value = state.domain || "";
+  $("s-scope").value = (state.scope_hosts || []).join(", ");
+  $("writeup").value = state.writeup || "";
+  syncModeUi(false);
+}
+
 // ---------------------------------------------------------------- sessions
 async function jfetch(url, opts) {
   const r = await fetch(url, opts);
@@ -40,26 +119,57 @@ async function jfetch(url, opts) {
   return r.json();
 }
 
-async function newSession() {
+async function newSession(keepFiles = false) {
+  const mode = $("s-mode").value || "midfield";
   const target = $("s-target").value.trim();
   const scope = $("s-scope").value.split(",").map(s => s.trim()).filter(Boolean);
+  const company = $("s-company").value.trim();
+  const machine = $("s-machine").value.trim();
+  if (mode === "company" && !company) {
+    setError("enter the company name before creating a company-upload session");
+    return null;
+  }
   const body = JSON.stringify({
     target: target,
     domain: $("s-domain").value.trim(),
     scope_hosts: scope,
+    mode: mode,
+    company: company,
+    machine_name: machine,
   });
   try {
     state = await jfetch("/api/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body });
   } catch (e) {
     setError(e.message.replace(/^Error: \d+: /, ""));   // e.g. 'target refused: empty host'
-    return;
+    return null;
   }
   clearError();
+  if (!keepFiles) { selectedFiles = []; renderDocList(); }
   selected = 1;
   rememberSession(state.session_id);
   rememberStage(state.session_id, selected);
+  applyStateToControls();
   await populateSessionList(state.session_id);
   render();
+  if (state.mode === "company") {
+    refreshSessionKb();
+    if ((state.analysis || {}).status === "running") pollAnalysis(state.session_id);
+  }
+  return state;
+}
+
+async function ensureSessionForMode(mode, keepFiles = false) {
+  const target = $("s-target").value.trim();
+  const company = $("s-company").value.trim();
+  const machine = $("s-machine").value.trim();
+  if (state && state.mode === mode && state.target === target
+      && (mode !== "company" || (state.company || "") === company)
+      && (mode !== "evaluation" || (state.machine_name || "") === machine)) {
+    return state;
+  }
+  $("s-mode").value = mode;
+  syncModeUi();
+  return await newSession(keepFiles);
 }
 
 function setError(msg) {
@@ -75,8 +185,11 @@ function clearError() {
 async function populateSessionList(sel) {
   const rows = await jfetch("/api/sessions");
   const el = $("s-list");
-  el.innerHTML = rows.map(s =>
-    `<option value="${esc(s.session_id)}">${esc(s.session_id)} · ${esc(s.target)}</option>`).join("");
+  el.innerHTML = rows.map(s => {
+    const label = [s.session_id, modeName(s.mode), s.company || s.machine_name || "", s.target]
+      .filter(Boolean).join(" · ");
+    return `<option value="${esc(s.session_id)}">${esc(label)}</option>`;
+  }).join("");
   const want = sel || (state && state.session_id) || savedSession();
   if (want) el.value = want;
 }
@@ -94,7 +207,209 @@ async function loadSession(sid) {
   selected = savedStage(sid);
   const pick = $("s-list");
   if (pick) pick.value = sid;
+  applyStateToControls();
   render();
+  if (state.mode === "company") {
+    refreshSessionKb();
+    if ((state.analysis || {}).status === "running") pollAnalysis(sid);
+  }
+}
+
+// ---------------------------------------------------------------- setup
+function renderSetup() {
+  const mode = $("s-mode").value || "midfield";
+  const a = state && state.mode === "company" ? (state.analysis || {}) : {};
+  $("upload-analyse").disabled = uploading || a.status === "running";
+  $("upload-analyse").textContent = uploading ? "UPLOADING…"
+    : a.status === "running" ? "ANALYSING…" : "UPLOAD & ANALYSE DOCUMENTS";
+  $("doc-consent").disabled = uploading || a.status === "running";
+  $("doc-folder").disabled = uploading || a.status === "running";
+  $("doc-files").disabled = uploading || a.status === "running";
+  $("doc-clear").disabled = uploading || a.status === "running";
+  $("preflight").disabled = uploading || running;
+  $("save-writeup").disabled = uploading || running;
+  $("run-stage").disabled = running || uploading
+    || (state && state.mode === "company" && !state.kb_ready && selected === 1);
+  $("s-mode").disabled = running || uploading;
+  $("s-company").disabled = running || uploading;
+  $("s-machine").disabled = running || uploading;
+  if (state) {
+    $("brand-company").textContent = state.mode === "company"
+      ? (state.company || "COMPANY")
+      : state.mode === "evaluation" ? "HTB EVALUATION" : "MIDFIELD CAPITAL";
+    if (state.mode === "evaluation") {
+      $("kb-badge").textContent = "kb: context-blind";
+      $("kb-badge").className = "badge down";
+    } else if (state.mode === "company" && !state.kb_ready) {
+      $("kb-badge").textContent = "kb: awaiting docs";
+      $("kb-badge").className = "badge down";
+    }
+  } else {
+    $("brand-company").textContent = "CONTEXT-AWARE";
+  }
+  $("setup-note").textContent = state
+    ? `session ${state.session_id}` : "configure and create a session";
+}
+
+function analysisCard(row) {
+  const tags = [row.source_type, row.business_unit, row.asset_criticality,
+    row.compliance_scope].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join("");
+  return `<div class="analysis-card">
+    <b>${esc(row.filename || "document")}</b>
+    <div>${tags || `<span class="tag">queued</span>`}</div>
+    ${row.summary ? `<div class="dim" style="margin-top:4px">${esc(row.summary)}</div>` : ""}
+    <div class="dim" style="margin-top:4px">${esc(row.method || "pending")}
+      ${row.confidence != null ? ` · confidence ${esc(row.confidence)}` : ""}</div>
+  </div>`;
+}
+
+function renderAnalysis() {
+  const mode = $("s-mode").value || "midfield";
+  const a = state && state.mode === "company" ? (state.analysis || {}) : {};
+  const status = $("analysis-status");
+  const docsEl = $("analysis-docs");
+  const briefEl = $("company-brief");
+  if (mode !== "company") {
+    status.textContent = "";
+    docsEl.innerHTML = "";
+    briefEl.textContent = "";
+    return;
+  }
+  if (!state) {
+    status.textContent = "Select the client folder, enter a company name, then upload. A new company session will be created automatically.";
+    docsEl.innerHTML = "";
+    briefEl.textContent = "";
+    return;
+  }
+  const s = a.status || "idle";
+  const done = a.completed || 0, total = a.total || 0;
+  const progress = a.progress || 0;
+  let line = "";
+  if (uploading) line = "Uploading documents to the session workspace…";
+  else if (s === "idle") line = "No documents analysed yet.";
+  else if (s === "ready") line = `Documents uploaded (${total}). Starting GPT-OSS analysis…`;
+  else if (s === "running") line = `Analysing document ${done}/${total} with GPT-OSS…`;
+  else if (s === "done") line = a.summary || `Analysis complete (${total} document(s)).`;
+  else if (s === "error") line = `Analysis failed: ${a.error || "unknown error"}`;
+  status.innerHTML = `<div>${esc(line)}</div>
+    <div class="progress"><span style="width:${Math.max(0, Math.min(100, progress))}%"></span></div>`;
+  const docs = (a.documents && a.documents.length) ? a.documents : (state.documents || []);
+  docsEl.innerHTML = docs.length
+    ? docs.map(analysisCard).join("")
+    : `<span class="dim">No documents in this session yet.</span>`;
+  briefEl.textContent = a.company_brief || "";
+}
+
+async function refreshSessionKb() {
+  if (!state || state.mode !== "company") return;
+  try {
+    const kb = await jfetch(`/api/sessions/${state.session_id}/kb`);
+    const n = kb.total_chunks ?? kb.collection_count ?? 0;
+    $("kb-badge").textContent = `kb: ${n} chunks`;
+    $("kb-badge").className = "badge " + (n ? "ok" : "down");
+  } catch (_) {
+    $("kb-badge").textContent = "kb: unavailable";
+    $("kb-badge").className = "badge down";
+  }
+}
+
+function pollAnalysis(sid) {
+  clearTimeout(analysisTimer);
+  const tick = async () => {
+    if (!state || state.session_id !== sid) return;
+    try {
+      const data = await jfetch(`/api/sessions/${sid}/analysis`);
+      state.analysis = data.analysis || {};
+      state.documents = data.documents || state.documents || [];
+      state.kb_ready = !!data.kb_ready;
+      renderAnalysis();
+      if ((data.analysis || {}).status === "running") {
+        analysisTimer = setTimeout(tick, 1500);
+      } else {
+        refreshSessionKb();
+        try { state = await jfetch(`/api/sessions/${sid}`); } catch (_) { /* keep polled view */ }
+        render();
+      }
+    } catch (_) {
+      analysisTimer = setTimeout(tick, 3000);
+    }
+  };
+  tick();
+}
+
+async function uploadAndAnalyse() {
+  if (uploading) return;
+  if (!selectedFiles.length) {
+    setError("choose the client folder or at least one .txt/.md/.pdf/.docx file first");
+    return;
+  }
+  if (!$("doc-consent").checked) {
+    setError("tick the consent checkbox before sending document excerpts to the LLM");
+    return;
+  }
+  if (!$("s-company").value.trim()) {
+    setError("enter the company name before uploading documents");
+    return;
+  }
+  uploading = true;
+  clearError();
+  renderSetup();
+  renderAnalysis();
+  try {
+    const session = await ensureSessionForMode("company", true);
+    if (!session) return;
+    const sid = session.session_id;
+    const fd = new FormData();
+    fd.append("consent", "true");
+    for (const f of selectedFiles) fd.append("files", f, f.name);
+    $("analysis-status").textContent = "Uploading documents to the session workspace…";
+    await jfetch(`/api/sessions/${sid}/documents`, { method: "POST", body: fd });
+    state = await jfetch(`/api/sessions/${sid}`);
+    selectedFiles = [];
+    renderDocList();
+    await jfetch(`/api/sessions/${sid}/analyse`, { method: "POST" });
+    state = await jfetch(`/api/sessions/${sid}`);
+    render();
+    pollAnalysis(sid);
+  } catch (e) {
+    setError(e.message.replace(/^Error: \d+: /, ""));
+  } finally {
+    uploading = false;
+    renderSetup();
+    renderAnalysis();
+  }
+}
+
+async function preflight() {
+  $("preflight-status").textContent = "testing target…";
+  try {
+    const session = await ensureSessionForMode("evaluation", false);
+    if (!session) { $("preflight-status").textContent = "session not created"; return; }
+    const r = await jfetch(`/api/sessions/${session.session_id}/preflight`, { method: "POST" });
+    $("preflight-status").textContent = r.reachable
+      ? `reachable: ${r.host}:${r.port}`
+      : `unreachable: ${r.error || "no route"} — check OpenVPN and the target IP`;
+  } catch (e) {
+    $("preflight-status").textContent = e.message.replace(/^Error: \d+: /, "");
+  }
+}
+
+async function saveWriteup() {
+  const text = $("writeup").value;
+  $("writeup-status").textContent = "saving…";
+  try {
+    const session = await ensureSessionForMode("evaluation", false);
+    if (!session) { $("writeup-status").textContent = "session not created"; return; }
+    await jfetch(`/api/sessions/${session.session_id}/writeup`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writeup: text }),
+    });
+    state.writeup = text;
+    $("writeup").value = text;
+    $("writeup-status").textContent = `saved ${text.length} characters`;
+  } catch (e) {
+    $("writeup-status").textContent = e.message.replace(/^Error: \d+: /, "");
+  }
 }
 
 // ---------------------------------------------------------------- render
@@ -106,7 +421,7 @@ function render() {
     const run = (st.runs || []).slice(-1)[0] || {};
     return `<div class="stage-card ${st.n === selected ? "sel" : ""}" data-n="${st.n}">
       <div class="num">STAGE ${st.n} / 5</div>
-      <h3>${esc(st.name)}</h3>
+      <h3>${esc(stageLabel(st.name))}</h3>
       <div class="status ${stCls}">${stCls.replace("_", " ")}</div>
       <div class="dim" style="font-size:11px;margin-top:4px">
         ${run.summary ? esc(run.summary).slice(0, 90) : "—"} </div>
@@ -121,7 +436,8 @@ function render() {
     });
 
   const st = state.stages[selected - 1];
-  $("stage-name").textContent = `∥ ${st.name}`;
+  $("stage-name").textContent = `∥ ${stageLabel(st.name)}` +
+    (st.n === 4 ? " · non-destructive validation" : "");
   $("gate-msg").textContent =
     st.status === "approved" ? "stage approved — next stage unblocked"
     : st.status === "awaiting_review" ? "review the results, then approve to unlock the next stage"
@@ -149,6 +465,8 @@ function render() {
       <a class="rep" href="/api/sessions/${sid}/files/report_${sid}.pdf">report .pdf</a>
     </div>`;
   }
+  renderSetup();
+  renderAnalysis();
   if (run) hydrateRun(st, run);
 }
 
@@ -181,7 +499,7 @@ function findingTitle(f) {
   if (type === "web_403") return f.detail || "Path returns HTTP 403 (exists)";
   if (type === "vuln") return f.detail || f.title || "Web vulnerability indicator";
   if (type === "cve_enrichment") return f.cve ? `${f.cve} enrichment` : "CVE enrichment";
-  if (type === "confirmed_vuln") return `Confirmed ${f.module || f.source || "vulnerability"}`;
+  if (type === "confirmed_vuln") return f.title || `Confirmed ${f.module || f.source || "vulnerability"}`;
   return f.title || f.detail || f.issue || type || "observation";
 }
 
@@ -402,7 +720,11 @@ function clearPanels() {
 
 // ---------------------------------------------------------------- run + SSE
 async function runStage(n) {
-  if (!state || running) return;
+  if (!state || running || uploading) return;
+  if (state.mode === "company" && !state.kb_ready && n === 1) {
+    setError("upload and analyse the company documents before running stage 1");
+    return;
+  }
   const sid = state.session_id;
   running = true;
   selected = n;
@@ -412,7 +734,8 @@ async function runStage(n) {
   $("gate-msg").textContent = "stage running…";
   $("s-list").disabled = true;
   $("s-create").disabled = true;
-  termLine("log", `▚ launching stage ${n} (${STAGES[n - 1]}) stream…`);
+  $("run-stage").disabled = true;
+  termLine("log", `▚ launching stage ${n} (${stageLabel(STAGES[n - 1])}) stream…`);
   try {
     const resp = await fetch(`/api/sessions/${sid}/stage/${n}/run`);
     if (!resp.ok || !resp.body) throw new Error(`${resp.status}: ${await resp.text()}`);
@@ -442,6 +765,7 @@ async function runStage(n) {
     running = false;
     $("s-list").disabled = false;
     $("s-create").disabled = false;
+    $("run-stage").disabled = false;
     await loadSession(sid);
   }
 }
@@ -478,6 +802,7 @@ function handleEvent(ev, d, n) {
 
 // ---------------------------------------------------------------- gates
 async function approveStage() {
+  if (uploading || running) return;
   try {
     state = await jfetch(`/api/sessions/${state.session_id}/stage/${selected}/approve`,
       { method: "POST", headers: { "Content-Type": "application/json" },
@@ -493,12 +818,30 @@ async function approveStage() {
 
 // ---------------------------------------------------------------- boot
 async function boot() {
-  $("s-create").onclick = newSession;
+  $("s-create").onclick = () => newSession();
   $("s-list").onchange = (e) => loadSession(e.target.value);
   $("approve").onclick = approveStage;
+  $("run-stage").onclick = () => runStage(selected);
+  $("s-mode").onchange = () => {
+    if (running || uploading) return;
+    syncModeUi();
+    renderSetup();
+    renderAnalysis();
+  };
+  $("doc-folder").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+  $("doc-files").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+  $("doc-clear").onclick = () => { selectedFiles = []; renderDocList(); };
+  $("upload-analyse").onclick = uploadAndAnalyse;
+  $("preflight").onclick = preflight;
+  $("save-writeup").onclick = saveWriteup;
+  syncModeUi();
+  renderDocList();
+  renderSetup();
+  renderAnalysis();
   document.addEventListener("keydown", (e) => {
     if (e.key === "r" && !e.repeat && document.activeElement.tagName !== "INPUT"
-        && document.activeElement.tagName !== "TEXTAREA" && !running) runStage(selected);
+        && document.activeElement.tagName !== "TEXTAREA" && !running && !uploading)
+      runStage(selected);
   });
   const [model, kb] = await Promise.all([
     fetch("/api/model").then(r => r.json()).catch(() => null),

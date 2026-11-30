@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 _embedder: SentenceTransformer | None = None
 _client: chromadb.api.ClientAPI | None = None
 _collection: Collection | None = None
+_collections: dict[str, Collection] = {}
 
 
 def get_embedder() -> SentenceTransformer:
@@ -72,24 +73,43 @@ def _get_client() -> chromadb.api.ClientAPI:
     return _client
 
 
-def get_collection() -> Collection:
-    """Return the project collection, creating it if it does not exist.
+def get_collection(name: str | None = None) -> Collection:
+    """Return a named collection, creating it if it does not exist.
 
-    The collection is configured with cosine space so stored distances are
-    cosine distances in [0, 2] (smaller = more similar).
+    The default collection keeps the historical ``COLLECTION_NAME`` and the
+    module-level ``_collection`` cache so existing callers and tests continue
+    to work. Company-upload sessions pass their own collection name and are
+    cached separately.
+
+    Args:
+        name: Collection name; defaults to config.COLLECTION_NAME.
 
     Returns:
-        The chromadb Collection named config.COLLECTION_NAME.
+        The chromadb Collection for ``name`` in cosine space.
     """
-    global _collection
-    if _collection is None:
+    target = name or COLLECTION_NAME
+    if target == COLLECTION_NAME:
+        global _collection
+        if _collection is None:
+            client = _get_client()
+            _collection = client.get_or_create_collection(
+                name=COLLECTION_NAME,
+                metadata={"hnsw:space": COSINE_SPACE},
+            )
+            logger.debug("Collection '%s' ready (%d items)",
+                         COLLECTION_NAME, _collection.count())
+        return _collection
+
+    collection = _collections.get(target)
+    if collection is None:
         client = _get_client()
-        _collection = client.get_or_create_collection(
-            name=COLLECTION_NAME,
+        collection = client.get_or_create_collection(
+            name=target,
             metadata={"hnsw:space": COSINE_SPACE},
         )
-        logger.debug("Collection '%s' ready (%d items)", COLLECTION_NAME, _collection.count())
-    return _collection
+        _collections[target] = collection
+        logger.debug("Collection '%s' ready (%d items)", target, collection.count())
+    return collection
 
 
 def _sanitize_metadata(meta: dict[str, Any]) -> dict[str, Any]:
@@ -116,7 +136,8 @@ def _sanitize_metadata(meta: dict[str, Any]) -> dict[str, Any]:
     return clean
 
 
-def index_chunks(chunks: list[dict[str, Any]], reset: bool = False) -> int:
+def index_chunks(chunks: list[dict[str, Any]], reset: bool = False,
+                 collection_name: str | None = None) -> int:
     """Embed chunks in batches and persist them to ChromaDB.
 
     Uses ``upsert`` semantics, so re-indexing unchanged chunks is idempotent —
@@ -127,6 +148,8 @@ def index_chunks(chunks: list[dict[str, Any]], reset: bool = False) -> int:
             contain ``chunk_id`` and ``chunk_text``.
         reset: If True, delete and recreate the collection before indexing
             (fresh build). If False, upsert into the existing collection.
+        collection_name: Optional target collection; defaults to
+            config.COLLECTION_NAME.
 
     Returns:
         Total number of chunks present in the collection after indexing.
@@ -145,9 +168,9 @@ def index_chunks(chunks: list[dict[str, Any]], reset: bool = False) -> int:
             )
 
     if reset:
-        reset_collection()
+        reset_collection(collection_name)
 
-    collection = get_collection()
+    collection = get_collection(collection_name)
     embedder = get_embedder()
 
     ids = [c["chunk_id"] for c in chunks]
@@ -168,20 +191,24 @@ def index_chunks(chunks: list[dict[str, Any]], reset: bool = False) -> int:
     return collection.count()
 
 
-def reset_collection() -> None:
-    """Delete and recreate the collection (used by --reset and tests)."""
+def reset_collection(collection_name: str | None = None) -> None:
+    """Delete and recreate a collection (used by --reset and tests)."""
+    target = collection_name or COLLECTION_NAME
     global _collection
     client = _get_client()
     try:
-        client.delete_collection(COLLECTION_NAME)
-        logger.info("Deleted existing collection '%s'", COLLECTION_NAME)
+        client.delete_collection(target)
+        logger.info("Deleted existing collection '%s'", target)
     except Exception:  # chroma raises (ValueError/NotFoundError variants) if absent
-        logger.debug("No existing collection '%s' to delete", COLLECTION_NAME)
-    _collection = None
-    get_collection()
+        logger.debug("No existing collection '%s' to delete", target)
+    if target == COLLECTION_NAME:
+        _collection = None
+    else:
+        _collections.pop(target, None)
+    get_collection(target)
 
 
-def index_stats() -> dict[str, Any]:
+def index_stats(collection_name: str | None = None) -> dict[str, Any]:
     """Summarize the current collection contents.
 
     Returns:
@@ -191,7 +218,7 @@ def index_stats() -> dict[str, Any]:
           - ``business_unit_counts``: items per business_unit.
         Empty collections return zero counts with empty dicts.
     """
-    collection = get_collection()
+    collection = get_collection(collection_name)
     total = collection.count()
 
     source_type_counts: dict[str, int] = {}

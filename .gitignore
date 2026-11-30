@@ -17,6 +17,9 @@ data/scope/
 # Generated PDF reports
 reports/
 
+# Generated pipeline sessions (curated examples are tracked explicitly)
+data/pipeline/*
+
 # Test / tooling caches
 .pytest_cache/
 .mypy_cache/

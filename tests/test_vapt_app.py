@@ -23,7 +23,8 @@ from org_rag_phase1.src.tools.exploit_tools import (_ffuf_wordlist,
                                                     web_path_check,
                                                     EXPLOIT_SCHEMAS)
 from org_rag_phase1.src.tools.scan_tools import (_parse_nuclei_line,
-                                                merge_nvd_enrichment)
+                                                merge_nvd_enrichment,
+                                                web_audit)
 from vapt_app import agents as agents_mod
 from vapt_app import runner as runner_mod
 from vapt_app.agents import derive_open_ports, run_stage
@@ -57,6 +58,14 @@ def _ctx(emit: Any = None, timeout: float = 120.0,
 # tools
 
 
+def test_web_audit_reports_unreachable_as_error() -> None:
+    ctx = ToolContext(target="127.0.0.1", allow_hosts=("127.0.0.1",),
+                      timeout=1.0)
+    res = web_audit(ctx, port=9, scheme="http")
+    assert res.status == "error"
+    assert "unreachable" in res.summary
+
+
 def test_scope_guard_refuses_public_target() -> None:
     with pytest.raises(ValueError):
         check_target_allowed("8.8.8.8")
@@ -70,6 +79,50 @@ def test_payapp_reachable_in_lab() -> None:
     assert "http_service" in types
     assert "missing_header" in types          # quickpay sends no security headers
     assert any(f.get("port") == PAYAPP_PORT for f in res.findings)
+
+
+def test_http_probe_uses_https_for_8443(monkeypatch) -> None:
+    from org_rag_phase1.src.tools import recon_tools
+
+    used: dict[str, bool] = {}
+
+    class _Response:
+        status = 200
+        reason = "OK"
+
+        def getheaders(self):
+            return [("Server", "Express")]
+
+        def read(self, _n: int) -> bytes:
+            return b"<html><title>NeoLend</title></html>"
+
+    class _HTTPSConn:
+        def __init__(self, *args, **kwargs):
+            used["https"] = True
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return _Response()
+
+        def close(self):
+            return None
+
+    class _HTTPConn:
+        def __init__(self, *args, **kwargs):
+            used["http"] = True
+
+    monkeypatch.setattr(recon_tools.http.client, "HTTPSConnection", _HTTPSConn)
+    monkeypatch.setattr(recon_tools.http.client, "HTTPConnection", _HTTPConn)
+    monkeypatch.setattr(recon_tools, "_tls_posture",
+                        lambda *_: ([], ["tls: cert valid"]))
+    res = http_probe(_ctx(None), ports=[8443])
+    assert used.get("https") is True
+    assert "http" not in used
+    assert any(f.get("type") == "http_service" and f.get("port") == 8443
+               for f in res.findings)
+    assert not any(f.get("type") == "http_unreachable" for f in res.findings)
 
 
 def test_http_probe_tls_not_inspectable_on_closed_443() -> None:
@@ -172,6 +225,9 @@ def test_web_path_check_confirms_git_head_and_config(tmp_path: Path) -> None:
     (site / ".git").mkdir(parents=True)
     (site / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
     (site / ".git" / "config").write_text("[core]\nrepositoryformatversion = 0\n")
+    (site / ".env").write_text(
+        "JWT_SECRET=super-secret-value\nDB_PASS=super-db-password\n"
+        "DB_HOST=db.internal\nUPLOAD_DIR=/uploads\n")
 
     class _Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args: Any) -> None:  # noqa: D401
@@ -185,13 +241,18 @@ def test_web_path_check_confirms_git_head_and_config(tmp_path: Path) -> None:
         ctx = ToolContext(target="127.0.0.1", allow_hosts=("127.0.0.1",),
                           timeout=10)
         res = web_path_check(ctx, port=server.server_port, scheme="http",
-                             paths=["/.git/HEAD", "/.git/config"])
+                             paths=["/.git/HEAD", "/.git/config", "/.env"])
     finally:
         server.shutdown()
         thread.join(timeout=5)
     confirmed = [f for f in res.findings if f.get("type") == "confirmed_vuln"]
-    assert len(confirmed) == 2
-    assert {f["path"] for f in confirmed} == {"/.git/HEAD", "/.git/config"}
+    assert len(confirmed) == 3
+    assert {f["path"] for f in confirmed} == {
+        "/.git/HEAD", "/.git/config", "/.env"}
+    env = next(f for f in confirmed if f["path"] == "/.env")
+    assert "JWT_SECRET" in env["secret_keys"]
+    assert "super-secret-value" not in str(res.meta)
+    assert "[REDACTED]" in str(res.meta)
     assert res.meta["captures"][0]["response"].startswith("HTTP/1.0 200")
 
 
@@ -216,6 +277,8 @@ def test_priority_preserves_finding_host_and_port() -> None:
     assert rows[0]["target"] == "10.10.10.10"
     assert rows[0]["port"] == 443
     assert rows[0]["path"] == "/.git/HEAD"
+    assert rows[0]["assumed_origin"] == "observed operator vantage"
+    assert "management VLAN" not in rows[0]["assumed_origin"]
     assert _bare_host("https://10.10.10.10:443/x") == "10.10.10.10"
     assert _port_of("https://10.10.10.10/x") == 443
 
@@ -577,7 +640,7 @@ def test_stage_report_model_drives_retrieval(tmp_path: Path, monkeypatch) -> Non
     text = md.read_text()
     assert "Model-authored analysis" in text
     assert "model report summary" in text
-    assert "Exposed .git / file path" in text
+    assert "Exposed .git repository artifact" in text
     assert pipeline.stage(5)["runs"][-1]["driver"].startswith("llm:")
 
 

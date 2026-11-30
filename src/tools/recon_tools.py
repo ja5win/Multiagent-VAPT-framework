@@ -23,8 +23,13 @@ from org_rag_phase1.src.tools.base import (
 CANDIDATE_PORTS = (21, 22, 25, 53, 80, 110, 123, 135, 139, 143, 443, 445,
                    993, 995, 1433, 1723, 3306, 3389, 5432, 5900, 6379,
                    8080, 8443, 8888, 9200, 27017)
+_HTTPS_PORTS = (443, 8443, 9443)
 
 _NMAP_BLOCKED_FLAGS = ("--script-args", "--datadir", "-iL/")
+
+
+def _is_https_port(port: int) -> bool:
+    return int(port) in _HTTPS_PORTS
 
 
 def _emit_proc_log(ctx: ToolContext, tool: str, result: ToolResult) -> None:
@@ -272,7 +277,7 @@ def http_probe(ctx: ToolContext, ports: list[int] | None = None) -> ToolResult:
     for port in ports:
         conn = None
         try:
-            if port == 443:
+            if _is_https_port(port):
                 no_verify = ssl.create_default_context()
                 no_verify.check_hostname = False
                 no_verify.verify_mode = ssl.CERT_NONE
@@ -306,7 +311,7 @@ def http_probe(ctx: ToolContext, ports: list[int] | None = None) -> ToolResult:
                 findings.append({"type": "missing_header", "host": target,
                                  "port": port, "header": header,
                                  "evidence": msg})
-        except (OSError, ConnectionError) as exc:
+        except (OSError, ConnectionError, http.client.HTTPException) as exc:
             log_lines.append(f"[{port}] unreached ({type(exc).__name__})")
             findings.append({
                 "type": "http_unreachable", "host": target, "port": port,

@@ -1,27 +1,32 @@
-"""Deterministic per-stage tool plans.
+"""Deterministic fallback plans for the discovery stages.
 
-Purpose (twofold, honestly documented):
-1. When the local model is unreachable (or dies mid-loop) the pipeline still
-   runs — these exact calls execute through the normal safety rails, and the
-   run is labelled ``fallback-deterministic`` everywhere it is shown.
-2. They are the canonical example a VAPT operator can read to see, before any
-   model runs, exactly what "the agent" will do.
+These are the exact calls the pipeline executes when the local model is
+unreachable (or dies mid-loop); the run is labelled ``fallback-deterministic``
+everywhere it is shown. The same lists are the canonical readable description
+of what each discovery stage does before any model runs.
 """
 
 from __future__ import annotations
 
 
-def recon_plan(target: str, ports: list[int]) -> list[tuple[str, dict]]:
-    return [
+def recon_plan(target: str, ports: list[int], domain: str = "") -> list[tuple[str, dict]]:
+    calls: list[tuple[str, dict]] = [
+        ("dns_probe", {}),
         ("masscan_sweep", {"rate": 2000}),
         ("nmap_scan", {"extra_flags": "", "ports": ports}),
         ("http_probe", {"ports": ports}),
-        ("dns_probe", {}),
     ]
+    if (domain or "").strip():
+        calls += [
+            ("amass_enum", {"domain": domain.strip()}),
+            ("osint_harvest", {"domain": domain.strip()}),
+        ]
+    return calls
 
 
 def scan_plan(target: str, ports: list[int], scheme: str = "http") -> list[tuple[str, dict]]:
-    primary = ports[0] if ports else 80
+    primary = next((p for p in (443, 8443) if p in ports),
+                   ports[0] if ports else 80)
     scheme = "https" if primary in (443, 8443) else scheme
     calls: list[tuple[str, dict]] = [
         ("web_audit", {"port": primary, "scheme": scheme}),
@@ -32,25 +37,3 @@ def scan_plan(target: str, ports: list[int], scheme: str = "http") -> list[tuple
     if scheme == "https":
         calls.append(("sslyze_audit", {"port": primary}))
     return calls
-
-
-def exploit_plan(host: str, sqli_path: str, sqli_params: dict[str, str],
-                 port: int) -> list[tuple[str, dict]]:
-    param = next(iter(sqli_params), "username")
-    scheme = "https" if port in (443, 8443) else "http"
-    url = f"{scheme}://{host}:{port}{sqli_path}"
-    return [
-        ("web_path_check", {"port": port, "paths": ["/.git/HEAD", "/.git/config"],
-                            "scheme": scheme}),
-        ("sqli_probe", {"port": port, "path": sqli_path,
-                        "params": sqli_params, "use_post": True}),
-        ("sqlmap_check", {"url": url, "param": param, "port": port}),
-        ("auth_bypass_probe", {"port": port, "path": "/login"}),
-        ("ffuf_fuzz", {"port": port, "profile": "git", "scheme": scheme}),
-    ]
-
-
-def extract_host_from_url(url: str) -> str:
-    body = url.split("://", 1)[1] if "://" in url else url
-    return body.split("/", 1)[0].rsplit(":", 1)[0] if ":" in body.split("/", 1)[0] \
-        else body.split("/", 1)[0]

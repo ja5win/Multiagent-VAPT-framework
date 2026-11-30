@@ -97,6 +97,7 @@ def retrieve_org_context(
     query: str,
     filters: dict[str, Any] | None = None,
     top_k: int = TOP_K_DEFAULT,
+    collection_name: str | None = None,
 ) -> list[dict[str, Any]]:
     """Retrieve the most relevant organizational context chunks for a query.
 
@@ -111,6 +112,7 @@ def retrieve_org_context(
             e.g. ``{"source_type": "asset"}`` or
             ``{"compliance_scope": ["PCI-DSS", "GDPR"]}`` (list => $in).
         top_k: Maximum number of chunks to return (default 3).
+        collection_name: Optional collection; defaults to config.COLLECTION_NAME.
 
     Returns:
         List of result dicts (most relevant first), each with keys:
@@ -126,7 +128,7 @@ def retrieve_org_context(
     if not query or not query.strip():
         raise ValueError("retrieve_org_context called with an empty query.")
 
-    collection = get_collection()
+    collection = get_collection(collection_name)
     if collection.count() == 0:
         logger.warning("Collection is empty — run scripts/build_index.py first.")
         return []
@@ -168,6 +170,7 @@ def retrieve_with_fallback(
     filters: dict[str, Any] | None = None,
     top_k: int = TOP_K_DEFAULT,
     min_results: int = 1,
+    collection_name: str | None = None,
 ) -> list[dict[str, Any]]:
     """Retrieve with metadata filters, falling back to unfiltered search.
 
@@ -190,7 +193,8 @@ def retrieve_with_fallback(
         Results from a successful filtered query keep ``filtered_fallback``:
         False.
     """
-    results = retrieve_org_context(query, filters=filters, top_k=top_k)
+    results = retrieve_org_context(query, filters=filters, top_k=top_k,
+                                   collection_name=collection_name)
     if len(results) >= min_results:
         for r in results:
             r["filtered_fallback"] = False
@@ -203,7 +207,8 @@ def retrieve_with_fallback(
             len(results),
             min_results,
         )
-    fallback = retrieve_org_context(query, filters=None, top_k=top_k)
+    fallback = retrieve_org_context(query, filters=None, top_k=top_k,
+                                    collection_name=collection_name)
     for r in fallback:
         r["filtered_fallback"] = True
     return fallback

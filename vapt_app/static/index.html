@@ -3,17 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MIDFIELD CAPITAL ∷ VAPT PIPELINE</title>
-<link rel="stylesheet" href="/app.css?v=20261118a">
+<title>CONTEXT-AWARE ∷ VAPT PIPELINE</title>
+<link rel="stylesheet" href="/app.css?v=20261130a">
 </head>
 <body>
 <header>
   <div class="brand">
-    <span class="glitch">MIDFIELD CAPITAL</span><span class="dim">∥</span><span class="hollow">VAPT</span>
+    <span id="brand-company" class="glitch">CONTEXT-AWARE</span><span class="dim">∥</span><span class="hollow">VAPT</span>
     <span id="model-badge" class="badge">model: ?</span>
     <span id="kb-badge" class="badge">kb: ?</span>
   </div>
   <div class="session-bar">
+    <select id="s-mode" title="engagement mode">
+      <option value="midfield">Midfield demo (preloaded)</option>
+      <option value="company">Company upload</option>
+      <option value="evaluation">Evaluation check (HTB)</option>
+    </select>
+    <input id="s-company" placeholder="company name" autocomplete="off" style="display:none">
+    <input id="s-machine" placeholder="HTB machine name (optional)" autocomplete="off" style="display:none">
     <input id="s-target" placeholder="target host[:port]  e.g. 10.10.10.10:443" value="10.10.10.10:443" autocomplete="off">
     <input id="s-domain" placeholder="domain (optional)" autocomplete="off">
     <input id="s-scope" placeholder="scope hosts, comma-sep (optional)" value="10.10.10.10" autocomplete="off">
@@ -23,6 +30,58 @@
 </header>
 
 <main>
+  <section id="setup">
+    <div class="setup-head">
+      <h2>engagement setup <span id="setup-mode" class="dim"></span></h2>
+      <span id="setup-note" class="dim"></span>
+    </div>
+
+    <div id="midfield-panel" class="setup-panel">
+      <p>Midfield Capital demo mode uses the preloaded Docker lab corpus. No
+      upload is required; run the five stages against the lab target.</p>
+    </div>
+
+    <div id="company-panel" class="setup-panel" style="display:none">
+      <p>Upload the client organization's documents. GPT-OSS classifies each
+      document, builds a session-scoped knowledge base, then the five-stage
+      pipeline runs against that company only.</p>
+      <div class="upload-row">
+        <label class="filebtn">choose folder
+          <input id="doc-folder" type="file" webkitdirectory directory multiple>
+        </label>
+        <label class="filebtn">choose files
+          <input id="doc-files" type="file" multiple>
+        </label>
+        <button id="doc-clear" class="btn" type="button">clear</button>
+      </div>
+      <div id="doc-list" class="doc-list"><span class="dim">No documents selected.</span></div>
+      <label class="consent">
+        <input id="doc-consent" type="checkbox">
+        I understand uploaded document excerpts are sent to the configured LLM
+        for classification.
+      </label>
+      <button id="upload-analyse" class="btn approve" type="button">UPLOAD &amp; ANALYSE DOCUMENTS</button>
+      <div id="analysis-status" class="analysis-status"></div>
+      <div id="analysis-docs" class="analysis-docs"></div>
+      <div id="company-brief" class="company-brief"></div>
+    </div>
+
+    <div id="evaluation-panel" class="setup-panel" style="display:none">
+      <p>Evaluation check mode runs the same five agents with no company
+      documents. Connect OpenVPN, enter the HackTheBox machine IP above, and
+      test reachability. Stage 3 is an honest context-blind CVSS/EPSS baseline.</p>
+      <div class="upload-row">
+        <button id="preflight" class="btn" type="button">TEST TARGET REACHABILITY</button>
+        <span id="preflight-status" class="dim"></span>
+      </div>
+      <textarea id="writeup" placeholder="Paste the HTB writeup reference here for side-by-side comparison in the final report."></textarea>
+      <div class="upload-row">
+        <button id="save-writeup" class="btn" type="button">SAVE WRITEUP REFERENCE</button>
+        <span id="writeup-status" class="dim"></span>
+      </div>
+    </div>
+  </section>
+
   <nav id="strip">
     <!-- one card per stage; filled by app.js -->
   </nav>
@@ -45,7 +104,8 @@
       <h2>operator review</h2>
       <div id="summary" class="summary dim">run a stage to populate the review panel.</div>
       <textarea id="gatenotes" placeholder="approval notes (saved with the gate decision)"></textarea>
-      <button id="approve" class="btn approve">APPROVE → NEXT STAGE</button>
+      <button id="run-stage" class="btn" type="button">RUN SELECTED STAGE</button>
+      <button id="approve" class="btn approve" type="button">APPROVE → NEXT STAGE</button>
       <span id="gate-msg" class="dim"></span>
     </div>
   </section>
@@ -53,8 +113,8 @@
 
 <footer>
   <span class="dim">human-in-the-loop enforced server-side · tools skip-if-missing ·
-  scope guardrail active · no findings are ever fabricated</span>
+  stage 4 is non-destructive validation · scope guardrail active · no findings are ever fabricated</span>
 </footer>
-<script src="/app.js?v=20261118a"></script>
+<script src="/app.js?v=20261130a"></script>
 </body>
 </html>

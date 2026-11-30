@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from org_rag_phase1.config import COLLECTION_NAME
 from org_rag_phase1.src.tools.registry import STAGE_NAMES
 
 PIPELINE_DIR = Path(__file__).resolve().parent.parent / "data" / "pipeline"
@@ -23,6 +24,11 @@ PENDING = "pending"
 RUNNING = "running"
 AWAITING_REVIEW = "awaiting_review"
 APPROVED = "approved"
+
+MODE_MIDFIELD = "midfield"
+MODE_COMPANY = "company"
+MODE_EVALUATION = "evaluation"
+MODES = (MODE_MIDFIELD, MODE_COMPANY, MODE_EVALUATION)
 
 LOCK = threading.RLock()
 
@@ -36,13 +42,29 @@ class PipelineError(RuntimeError):
 
 
 def new_state(target: str, scope_hosts: list[str] | None = None,
-              domain: str = "", company: str = "Midfield Capital",
-              operator: str = "vapt-op") -> dict[str, Any]:
+              domain: str = "", company: str = "",
+              operator: str = "vapt-op", mode: str = MODE_MIDFIELD,
+              machine_name: str = "",
+              kb_collection: str | None = None) -> dict[str, Any]:
+    mode = mode if mode in MODES else MODE_MIDFIELD
+    session_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid4().hex[:4]}"
+    if not company:
+        company = {
+            MODE_MIDFIELD: "Midfield Capital",
+            MODE_EVALUATION: "HackTheBox",
+        }.get(mode, "Uploaded company")
+    if mode == MODE_COMPANY:
+        collection = kb_collection or f"org_{session_id}"
+    elif mode == MODE_MIDFIELD:
+        collection = COLLECTION_NAME
+    else:
+        collection = ""
     return {
-        "session_id": f"{time.strftime('%Y%m%d-%H%M%S')}"
-                      f"-{uuid4().hex[:4]}",
+        "session_id": session_id,
         "created_utc": _now(),
         "company": company,
+        "mode": mode,
+        "machine_name": machine_name,
         "target": target,
         "scope_hosts": list(scope_hosts or []),
         "domain": domain,
@@ -52,7 +74,14 @@ def new_state(target: str, scope_hosts: list[str] | None = None,
              "runs": [], "notes": "", "approved_utc": None}
             for i, name in enumerate(STAGE_NAMES)
         ],
+        "kb_collection": collection,
+        "kb_ready": mode in (MODE_MIDFIELD, MODE_EVALUATION),
+        "context_enabled": mode != MODE_EVALUATION,
         "kb_seeded": False,
+        "analysis": {"status": "not_required" if mode != MODE_COMPANY else "idle"},
+        "documents": [],
+        "consent": False,
+        "writeup": "",
     }
 
 
@@ -72,6 +101,19 @@ class PipelineState:
     def _load(self) -> None:
         with LOCK, self.path.open() as fh:
             self.data = json.load(fh)
+        defaults = {
+            "mode": MODE_MIDFIELD,
+            "machine_name": "",
+            "kb_collection": COLLECTION_NAME,
+            "kb_ready": True,
+            "context_enabled": True,
+            "analysis": {"status": "not_required"},
+            "documents": [],
+            "consent": False,
+            "writeup": "",
+        }
+        for key, value in defaults.items():
+            self.data.setdefault(key, value)
 
     def save(self) -> None:
         with LOCK, self.path.open("w") as fh:
@@ -121,6 +163,12 @@ class PipelineState:
     # -- gate rules ----------------------------------------------------------
     def assert_can_run(self, n: int) -> None:
         if n == 1:
+            if (self.data.get("mode") == MODE_COMPANY
+                    and not self.data.get("kb_ready")):
+                raise PipelineError(
+                    "company mode: upload and analyse the organization's "
+                    "documents before running stage 1"
+                )
             return
         prev = self.stage(n - 1)
         if prev["status"] != APPROVED:

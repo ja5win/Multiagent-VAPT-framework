@@ -8,7 +8,11 @@ honest when nothing is installed."""
 
 from __future__ import annotations
 
+import datetime
+import json
 import re
+import tempfile
+from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
 
@@ -175,34 +179,159 @@ def testssl_audit(ctx: ToolContext, port: int = 443) -> ToolResult:
     return result
 
 
+def _sslyze_timestamp(value: Any) -> datetime.datetime | None:
+    if not value:
+        return None
+    try:
+        text = str(value).replace("Z", "+00:00")
+        parsed = datetime.datetime.fromisoformat(text)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+        return parsed
+    except (TypeError, ValueError):
+        return None
+
+
+def _sslyze_parse(data: dict[str, Any], host: str, port: int) -> tuple[list[dict[str, Any]], list[str]]:
+    """Turn SSLyze 6 JSON into findings and human-readable notes."""
+    results = data.get("server_scan_results") or []
+    if not results:
+        raise ValueError("SSLyze returned no server_scan_results")
+    scan = results[0] or {}
+    connectivity = str(scan.get("connectivity_status") or "")
+    scan_status = str(scan.get("scan_status") or "")
+    if connectivity and connectivity != "COMPLETED":
+        raise ValueError(f"SSLyze connectivity_status={connectivity}")
+    if scan_status and scan_status != "COMPLETED":
+        raise ValueError(f"SSLyze scan_status={scan_status}")
+    result = scan.get("scan_result") or {}
+    findings: list[dict[str, Any]] = []
+    notes: list[str] = []
+
+    def add(issue: str, severity: str, evidence: str,
+            cvss_hint: float | None = None) -> None:
+        findings.append({
+            "type": "tls_issue", "source": "sslyze", "issue": issue,
+            "severity": severity, "cvss_hint": cvss_hint,
+            "host": host, "port": port, "evidence": evidence,
+        })
+
+    cert_info = result.get("certificate_info") or {}
+    deployments = (cert_info.get("result") or {}).get("certificate_deployments") or []
+    if deployments:
+        deployment = deployments[0] or {}
+        chain = deployment.get("received_certificate_chain") or []
+        leaf = chain[0] if chain else {}
+        subject = ((leaf.get("subject") or {}).get("rfc4514_string")
+                   or "unknown subject")
+        cn_match = re.search(r"(?:^|,)CN=([^,]+)", str(subject))
+        cn = cn_match.group(1) if cn_match else subject
+        validations = deployment.get("path_validation_results") or []
+        if validations and not any(v.get("was_validation_successful")
+                                   for v in validations):
+            add("untrusted_certificate", "MEDIUM",
+                f"certificate path validation failed in all configured trust "
+                f"stores (CN={cn}); self-signed or untrusted chain", 5.3)
+            notes.append(f"certificate not trusted (CN={cn})")
+        not_before = _sslyze_timestamp(leaf.get("not_valid_before"))
+        not_after = _sslyze_timestamp(leaf.get("not_valid_after"))
+        now = datetime.datetime.now(datetime.timezone.utc)
+        if not_after and not_after < now:
+            add("expired_certificate", "HIGH",
+                f"certificate expired on {not_after.isoformat()} (CN={cn})", 7.5)
+        elif not_before and not_before > now:
+            add("certificate_not_yet_valid", "MEDIUM",
+                f"certificate not valid before {not_before.isoformat()} (CN={cn})",
+                5.3)
+        if not_before and not_after and not_after > not_before:
+            lifespan_days = (not_after - not_before).days
+            if lifespan_days > 398:
+                add("long_lived_certificate", "LOW",
+                    f"certificate lifespan is {lifespan_days} days "
+                    f"(CN={cn}; exceeds the 398-day public-trust limit)", 3.1)
+        notes.append(f"certificate CN={cn}")
+
+    legacy = (
+        ("ssl_2_0_cipher_suites", "SSL 2.0"),
+        ("ssl_3_0_cipher_suites", "SSL 3.0"),
+        ("tls_1_0_cipher_suites", "TLS 1.0"),
+        ("tls_1_1_cipher_suites", "TLS 1.1"),
+    )
+    for plugin, label in legacy:
+        accepted = ((result.get(plugin) or {}).get("result") or {}).get(
+            "accepted_cipher_suites") or []
+        if accepted:
+            add(f"legacy_{label.replace(' ', '_').replace('.', '_').lower()}",
+                "MEDIUM", f"{label} accepted {len(accepted)} cipher suite(s)", 5.3)
+            notes.append(f"{label} accepted")
+
+    checks = (
+        ("heartbleed", "is_vulnerable_to_heartbleed", "heartbleed",
+         "Heartbleed is exploitable", "CRITICAL", 9.8),
+        ("openssl_ccs_injection", "is_vulnerable_to_ccs_injection",
+         "openssl_ccs_injection", "OpenSSL CCS injection is exploitable",
+         "HIGH", 7.5),
+        ("tls_compression", "supports_compression", "tls_compression",
+         "TLS compression is enabled (CRIME risk)", "MEDIUM", 5.3),
+    )
+    for plugin, key, issue, evidence, severity, score in checks:
+        detail = (result.get(plugin) or {}).get("result") or {}
+        if detail.get(key) is True:
+            add(issue, severity, evidence, score)
+            notes.append(evidence)
+    robot = str(((result.get("robot") or {}).get("result") or {}).get(
+        "robot_result") or "")
+    if "VULNERABLE" in robot.upper() and "NOT_VULNERABLE" not in robot.upper():
+        add("robot_oracle", "MEDIUM",
+            "ROBOT attack indicates a vulnerable RSA oracle", 5.3)
+        notes.append("ROBOT vulnerable")
+
+    return findings, notes
+
+
 def sslyze_audit(ctx: ToolContext, port: int = 443) -> ToolResult:
     tool = "sslyze"
     miss = _missing_binary(tool, [tool])
     if miss:
         return miss
     host = ctx.checked_target()
-    argv = ["sslyze", "--regular", f"{host}:{port}"]
-    result, _ = _run_subprocess(tool, argv, ctx.timeout)
-    result.name = "sslyze_audit"
-    result.provenance = "binary"
-    notes = []
-    for kw, issue in [
-        ("Certificate NOT trusted", "certificate chain not trusted (self-signed?)"),
-        ("EXPIRED", "expired certificate"),
-        ("NOT YET VALID", "certificate not yet valid"),
-        ("Cipher: TLSv1.0", "legacy TLSv1.0 cipher offered"),
-        ("Cipher: TLSv1.1", "legacy TLSv1.1 cipher offered"),
-        ("TLS 1.2 supported", "TLS 1.2 offered"),
-        ("LEAF", ""),
-    ]:
-        if kw in result.stdout and issue:
-            notes.append(issue)
-    result.findings = [{"type": "tls_grade", "source": "sslyze", "detail": n,
-                        "evidence": n} for n in notes]
-    result.summary = f"sslyze: {len(notes)} TLS note(s) on {host}:{port}"
-    _emit_proc_log(ctx, tool, result)
-    return result
-
+    handle = tempfile.NamedTemporaryFile(prefix="sslyze-", suffix=".json",
+                                         delete=False)
+    json_path = Path(handle.name)
+    handle.close()
+    try:
+        argv = ["sslyze", "--json_out", str(json_path), f"{host}:{port}"]
+        result, _ = _run_subprocess(tool, argv, ctx.timeout)
+        result.name = "sslyze_audit"
+        result.provenance = "binary"
+        try:
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+            findings, notes = _sslyze_parse(data, host, port)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            detail = ((result.stderr or result.stdout or "").strip().splitlines()
+                      or [""])[-1]
+            result.status = "error"
+            result.findings = []
+            result.summary = (f"sslyze failed ({exc}): "
+                              f"{detail[:180] or 'no JSON output'}")
+            _emit_proc_log(ctx, tool, result)
+            return result
+        # SSLyze returns exit 1 when the scan completes but Mozilla-config
+        # compliance fails; valid completed JSON is still a successful audit.
+        result.status = "ok"
+        result.findings = findings
+        result.meta["sslyze_version"] = data.get("sslyze_version")
+        result.meta["notes"] = notes
+        result.stdout = "\n".join(notes)
+        result.summary = (f"sslyze: {len(findings)} TLS finding(s) on "
+                          f"{host}:{port}")
+        _emit_proc_log(ctx, tool, result)
+        return result
+    finally:
+        try:
+            json_path.unlink()
+        except OSError:
+            pass
 
 def nvd_enrich(ctx: "ToolContext | None" = None,
                cve_ids: list[str] | None = None) -> ToolResult:
@@ -268,6 +397,7 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
     import http.client
     findings: list[dict[str, Any]] = []
     log_lines: list[str] = []
+    responses = 0
     conn_cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
     paths = ["/", "/robots.txt", "/admin/", "/.git/HEAD", "/.git/config",
              "/.git/index", "/.env", "/backup/", "/backup.zip", "/debug/",
@@ -298,6 +428,7 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                 conn = conn_cls(host, port, timeout=10)
             conn.request("GET", path)
             resp = conn.getresponse()
+            responses += 1
             body_head = resp.read(4000).decode("utf-8", "replace")
             key = path.strip("/").rstrip("/") or "/"
             marker = resp.status == 200 and interesting.get(key)
@@ -350,8 +481,13 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                 pass
     result.stdout = "\n".join(log_lines)
     result.findings = findings
-    result.summary = (f"web_audit: {len(findings)} finding(s) across "
-                      f"{len(paths)} {scheme} path probes")
+    if responses:
+        result.summary = (f"web_audit: {len(findings)} finding(s) across "
+                          f"{len(paths)} {scheme} path probes")
+    else:
+        result.status = "error"
+        result.summary = (f"web_audit: target unreachable — 0/{len(paths)} "
+                          f"{scheme} path probes connected to {base}")
     if ctx.emit:
         for line in log_lines:
             ctx.emit("tool_log", {"tool": "web_audit", "line": line})

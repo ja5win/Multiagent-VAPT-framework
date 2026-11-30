@@ -40,17 +40,34 @@ class TestOrgContextAgent:
 
     def test_dead_end_detection_fw006(self):
         agent = OrgContextAgent()
-        # Port 8080 on an internally-originated target should be flagged as
-        # dead end based on the documented default-denial rule (FW-006).
         finding = {
             "id": "TEST-DEAD",
+            "target": "10.10.30.20",
+            "port": 9443,
+            "assumed_origin": "Internet via DMZ proxy",
+        }
+        topology = [{
+            "chunk_text": (
+                "Admin Tier host 10.10.30.20:9443 is unreachable from the "
+                "internet and the DMZ, blocked by rule FW-006 for all "
+                "DMZ-originated traffic."
+            ),
+            "source_file": "midfield_topology.txt",
+        }]
+        is_dead_end, reason = agent.analyze_reachability(finding, topology)
+        assert is_dead_end is True
+        assert "FW-006" in reason
+
+    def test_no_topology_evidence_is_not_a_dead_end(self):
+        agent = OrgContextAgent()
+        finding = {
+            "id": "TEST-NO-TOPO",
             "target": "10.10.10.5",
             "port": 8080,
             "assumed_origin": "Internal segment",
         }
-        is_dead_end, reason = agent.analyze_reachability(finding, [])
-        assert is_dead_end is True
-        assert "FW-006" in reason
+        is_dead_end, _ = agent.analyze_reachability(finding, [])
+        assert is_dead_end is False
 
     def test_reachable_path_payment_443(self):
         agent = OrgContextAgent()
@@ -87,20 +104,34 @@ class TestOrgContextAgent:
         # 9.8 * 2.0 * 1.5 * 0.8 * 0.1 = 2.35
         assert score == 2.35
 
-    def test_process_findings_sorting(self, sample_finding):
+    def test_process_findings_sorting(self, sample_finding, monkeypatch):
         agent = OrgContextAgent(context_enabled=True, use_llm=False)
+        topology = [{
+            "chunk_text": (
+                "10.10.30.20 is unreachable from the internet and the DMZ, "
+                "blocked by rule FW-006 for all DMZ-originated traffic."
+            ),
+            "source_file": "midfield_topology.txt",
+        }]
+
+        def fake_gather(target, port):
+            if target == "10.10.30.20":
+                return {"asset": [], "topology": topology, "policy": []}
+            return {"asset": [], "topology": [], "policy": []}
+
+        monkeypatch.setattr(agent, "gather_context_for_finding", fake_gather)
         findings = [
             sample_finding,
             {
                 "id": "TEST-DEAD",
                 "cve": "CVE-2022-26134",
                 "title": "Admin Console RCE",
-                "target": "10.0.1.5",
-                "port": 8080,
-                "service": "http-admin",
+                "target": "10.10.30.20",
+                "port": 9443,
+                "service": "https",
                 "cvss_score": 9.8,
                 "severity": "CRITICAL",
-                "assumed_origin": "Internal segment",
+                "assumed_origin": "Internet via DMZ proxy",
             },
         ]
         blind, aware = agent.process_findings(findings)

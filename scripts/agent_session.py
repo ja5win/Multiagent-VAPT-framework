@@ -10,7 +10,7 @@ outputs. Every run is labelled honestly as driver
 actually consulted.
 
 Usage:
-  python scripts/agent_session.py new --target 10.10.20.30:8080
+  python scripts/agent_session.py new --target 10.10.20.10:8443
   python scripts/agent_session.py run --session <sid> --stage 1 \\
          --calls '[["dns_probe",{}],["nmap_scan",{"ports":[80,8080]}]]'
   python scripts/agent_session.py note --session <sid> --stage 1 --summary "..."
