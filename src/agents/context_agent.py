@@ -106,6 +106,88 @@ class EnrichedVulnerability:
         return asdict(self)
 
 
+_CITATION_CATEGORY_HINTS = {
+    "header": ("header", "csp", "hsts", "x-frame", "referrer", "content-security"),
+    "tls": ("tls", "ssl", "cipher", "certificate", "protocol"),
+    "git": ("git", "repository", "source", ".env", "secret", "credential"),
+    "auth": ("auth", "login", "session", "cookie", "password"),
+    "ssrf": ("ssrf", "url fetch", "provider_url", "server-side request"),
+    "xss": ("xss", "script", "html", "output encoding"),
+    "idor": ("idor", "object reference", "authorization", "ownership"),
+}
+
+
+def _citations_for_finding(finding: dict[str, Any], chunks: list[dict[str, Any]],
+                           limit: int = 4) -> list[str]:
+    """Select the most relevant retrieved files for one finding.
+
+    Retrieval is deep (one context per target), so returning every source file
+    makes every finding cite the same twelve documents. Rank chunks by target,
+    path, issue vocabulary and source type, then keep distinct files.
+    """
+    target = str(finding.get("target") or "").split(":", 1)[0]
+    issue_text = " ".join(str(finding.get(k) or "") for k in (
+        "title", "description", "issue", "path", "header", "type", "param"))
+    issue_low = issue_text.lower()
+    issue_terms = {t for t in re.findall(r"[a-z0-9_.-]{4,}", issue_low)
+                   if t not in {"http", "https", "this", "that", "with",
+                                "from", "missing", "finding", "observed"}}
+    categories: set[str] = set()
+    for category, hints in _CITATION_CATEGORY_HINTS.items():
+        if any(h in issue_low for h in hints):
+            categories.add(category)
+    scored: list[tuple[float, str]] = []
+    for position, chunk in enumerate(chunks):
+        source = str(chunk.get("source_file") or "unknown")
+        text = str(chunk.get("chunk_text") or chunk.get("text") or "")
+        low = text.lower()
+        score = 0.0
+        if target and target in text:
+            score += 6.0
+        path = str(finding.get("path") or "")
+        if path and path in text:
+            score += 2.0
+        score += min(4.0, sum(1.0 for term in issue_terms if term in low))
+        if "asset" in low and target and target in text:
+            score += 2.0
+        for category in categories:
+            if any(hint in low for hint in _CITATION_CATEGORY_HINTS[category]):
+                score += 3.0
+        if score > 0:
+            scored.append((score - position * 0.001, source))
+    selected: list[str] = []
+    for _, source in sorted(scored, key=lambda item: item[0], reverse=True):
+        if source not in selected:
+            selected.append(source)
+        if len(selected) >= limit:
+            break
+    if not selected:
+        for chunk in chunks:
+            source = str(chunk.get("source_file") or "")
+            if source and source not in selected:
+                selected.append(source)
+            if len(selected) >= min(2, limit):
+                break
+    return sorted(selected)
+
+
+def _filter_citations(candidates: list[str], chunks: list[dict[str, Any]],
+                      fallback: list[str]) -> list[str]:
+    available = {str(c.get("source_file") or "") for c in chunks}
+    selected: list[str] = []
+    for value in candidates or []:
+        source = str(value or "").strip()
+        if source in available and source not in selected:
+            selected.append(source)
+    if selected:
+        return selected[:4]
+    # The model may cite a document the retrieval chunker did not surface;
+    # preserve an explicit model citation rather than silently replacing it.
+    explicit = [str(value).strip() for value in (candidates or [])
+                if str(value).strip()]
+    return explicit[:4] or list(fallback)
+
+
 class OrgContextAgent:
     """Autonomous agent that applies organizational RAG context via an LLM reasoning engine."""
 
@@ -497,16 +579,8 @@ class OrgContextAgent:
         policy_chunks = rag_context.get("policy", [])
         all_chunks = asset_chunks + topo_chunks + policy_chunks
 
-        # Collect citations
-        citations = sorted(
-            list(
-                {
-                    c.get("source_file", "unknown")
-                    for c in all_chunks
-                    if c.get("source_file")
-                }
-            )
-        )
+        # Collect per-finding citations instead of repeating every retrieved file.
+        citations = _citations_for_finding(raw_finding, all_chunks)
 
         rag_context_block = format_context_for_prompt(all_chunks)
 
@@ -538,7 +612,8 @@ class OrgContextAgent:
                 adjusted_priority=llm_result.get("adjusted_priority", "P4 - Low / Hygiene"),
                 remediation_sla_days=int(llm_result.get("remediation_sla_days", 180)),
                 business_impact=llm_result.get("business_impact", "low"),
-                citations=llm_result.get("citations", citations),
+                citations=_filter_citations(
+                    llm_result.get("citations") or [], all_chunks, citations),
                 rationale=llm_result.get("rationale", ""),
             )
 

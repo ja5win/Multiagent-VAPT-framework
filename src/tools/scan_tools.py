@@ -14,7 +14,7 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 
@@ -89,6 +89,8 @@ def nuclei_scan(ctx: ToolContext, severity: str = "low,medium,high,critical",
     base = f"{scheme}://{host}:{port}"
     argv = ["nuclei", "-u", base, "-severity", severity,
             "-silent", "-nc"]
+    if ctx.vhost:
+        argv.extend(["-H", f"Host: {ctx.vhost}"])
     result, _ = _run_subprocess(tool, argv, ctx.timeout)
     result.name = "nuclei_scan"
     result.provenance = "binary"
@@ -142,6 +144,8 @@ def nikto_scan(ctx: ToolContext, port: int = 80) -> ToolResult:
     host = ctx.checked_target()
     scheme = _scheme_for_port(port)
     argv = ["nikto", "-h", f"{scheme}://{host}:{port}", "-output", "-", "-nointeractive"]
+    if ctx.vhost:
+        argv.extend(["-vhost", ctx.vhost])
     result, _ = _run_subprocess(tool, argv, ctx.timeout)
     result.name = "nikto_scan"
     result.provenance = "binary"
@@ -164,8 +168,10 @@ def testssl_audit(ctx: ToolContext, port: int = 443) -> ToolResult:
     if miss:
         return miss
     binary = "testssl.sh" if __import__("shutil").which("testssl.sh") else "testssl"
-    argv = [binary, "--quiet", "--warning", "1", "--color", "0",
-            f"{ctx.checked_target()}:{port}"]
+    argv = [binary, "--quiet", "--warning", "1", "--color", "0"]
+    if ctx.vhost:
+        argv.extend(["-servername", ctx.vhost.split(":", 1)[0]])
+    argv.append(f"{ctx.checked_target()}:{port}")
     result, _ = _run_subprocess("testssl", argv, ctx.timeout)
     result.name = "testssl_audit"
     result.provenance = "binary"
@@ -383,6 +389,124 @@ def nvd_enrich(ctx: "ToolContext | None" = None,
     return result
 
 
+_SCRIPT_SRC_RE = re.compile(
+    r"<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']", re.I)
+_JS_FETCH_RE = re.compile(
+    r"fetch\(\s*[\"'`]([^\"'`]+)[\"'`](?:\s*,\s*\{(.{0,500}?)\})?",
+    re.I | re.S)
+_JS_AXIOS_RE = re.compile(
+    r"axios\.(get|post|put|patch|delete)\(\s*[\"'`]([^\"'`]+)[\"'`]",
+    re.I)
+_JS_XHR_RE = re.compile(
+    r"\.open\(\s*[\"'](GET|POST|PUT|PATCH|DELETE)[\"']\s*,\s*"
+    r"[\"'`]([^\"'`]+)[\"'`]", re.I)
+_JS_STRING_PATH_RE = re.compile(
+    r"[\"'`](/(?:api|v1|v2|graphql|auth|login|logout|upload|documents|"
+    r"admin|users?|accounts?|search|fx-rate)[A-Za-z0-9_./?=&{}:-]*)[\"'`]")
+
+
+def _script_sources(html_body: str, base_url: str) -> list[str]:
+    out: list[str] = []
+    for match in _SCRIPT_SRC_RE.finditer(html_body):
+        src = match.group(1).strip()
+        if src.startswith("//"):
+            src = "https:" + src
+        url = urljoin(base_url + "/", src)
+        if urlparse(url).netloc == urlparse(base_url).netloc:
+            out.append(url)
+    return out[:8]
+
+
+def _js_params(options: str, path: str) -> dict[str, str]:
+    params: list[str] = []
+    for key in re.findall(r"([A-Za-z_]\w*)\s*:", options or ""):
+        if key.lower() not in {"method", "headers", "body", "mode", "credentials",
+                               "content-type", "accept", "authorization"}:
+            params.append(key)
+    if not params:
+        query = urlparse(path).query
+        for part in query.split("&"):
+            if "=" in part:
+                params.append(part.split("=", 1)[0])
+    return {name: name for name in dict.fromkeys(params)}
+
+
+def _js_endpoint_finding(path: str, method: str, options: str,
+                         base: str) -> dict[str, Any]:
+    method = (method or "GET").upper()
+    params = _js_params(options, path)
+    content_type = ("json" if "json.stringify" in (options or "").lower()
+                    or "application/json" in (options or "").lower() else "form")
+    return {
+        "type": "web_endpoint", "source": "web_audit",
+        "title": "JavaScript API endpoint discovered",
+        "path": path, "method": method, "params": params,
+        "content_type": content_type,
+        "detail": f"{method} {path}",
+        "evidence": f"JavaScript references {method} {path}",
+        "host": urlparse(base).hostname or "", "url": base + path,
+        "severity": "INFO", "cvss_hint": 0.0,
+    }
+
+
+def _extract_js_endpoints(html_body: str, js_texts: list[str],
+                          base: str) -> list[dict[str, Any]]:
+    found: dict[tuple[str, str], dict[str, Any]] = {}
+    for text in [*(js_texts or []), html_body or ""]:
+        for match in _JS_FETCH_RE.finditer(text):
+            path = match.group(1).split("?")[0]
+            if not path.startswith("/") and not path.startswith("http"):
+                path = "/" + path
+            parsed = urlparse(path)
+            if parsed.netloc and parsed.netloc != urlparse(base).netloc:
+                continue
+            path = parsed.path or path
+            options = match.group(2) or ""
+            method_match = re.search(r"method\s*:\s*[\"'](\w+)", options, re.I)
+            method = method_match.group(1) if method_match else "GET"
+            found[(path, method.upper())] = _js_endpoint_finding(
+                path, method, options, base)
+        for match in _JS_AXIOS_RE.finditer(text):
+            found[(match.group(2), match.group(1).upper())] = _js_endpoint_finding(
+                match.group(2), match.group(1), "", base)
+        for match in _JS_XHR_RE.finditer(text):
+            found[(match.group(2), match.group(1).upper())] = _js_endpoint_finding(
+                match.group(2), match.group(1), "", base)
+        for match in _JS_STRING_PATH_RE.finditer(text):
+            path = match.group(1).split("?")[0]
+            if not any(existing == path for existing, _ in found):
+                found[(path, "GET")] = _js_endpoint_finding(path, "GET", "", base)
+    return list(found.values())
+
+
+def _fetch_web_asset(scheme: str, host: str, port: int, url: str,
+                     headers: dict[str, str]) -> str:
+    import http.client
+    import ssl as _ssl
+    parsed = urlparse(url)
+    path = parsed.path + (("?" + parsed.query) if parsed.query else "")
+    if scheme == "https":
+        context = _ssl.create_default_context()
+        context.check_hostname = False
+        context.verify_mode = _ssl.CERT_NONE
+        conn = http.client.HTTPSConnection(host, port, timeout=10, context=context)
+    else:
+        conn = http.client.HTTPConnection(host, port, timeout=10)
+    try:
+        conn.request("GET", path, headers=headers)
+        resp = conn.getresponse()
+        if resp.status != 200:
+            return ""
+        return resp.read(50000).decode("utf-8", "replace")
+    except (OSError, ConnectionError, http.client.HTTPException):
+        return ""
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
 def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolResult:
     """Pure-python web posture audit: common paths, .git exposure, forms and
     security-relevant HTTP status observations. Every finding carries the
@@ -398,15 +522,21 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
     findings: list[dict[str, Any]] = []
     log_lines: list[str] = []
     responses = 0
+    root_body = ""
     conn_cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
     paths = ["/", "/robots.txt", "/admin/", "/.git/HEAD", "/.git/config",
-             "/.git/index", "/.env", "/backup/", "/backup.zip", "/debug/",
+             "/.git/index", "/git/HEAD", "/git/config", "/git/index",
+             "/_git/HEAD", "/.env", "/backup/", "/backup.zip", "/debug/",
              "/server-status", "/config.php.bak"]
     interesting = {
         "robots.txt": "robots.txt present — map disallowed paths manually",
         ".git/HEAD": "exposed .git repository — critical info leak",
         ".git/config": "exposed .git config — repository metadata/source leak",
         ".git/index": "exposed .git index — repository metadata/source leak",
+        "git/HEAD": "exposed git repository artifact (dot-less path)",
+        "git/config": "exposed git config artifact (dot-less path)",
+        "git/index": "exposed git index artifact (dot-less path)",
+        "_git/HEAD": "exposed git repository artifact (underscore path)",
         ".env": "environment file exposed",
         "admin/": "admin path exists (verify auth)",
         "debug/": "debug endpoint exposed",
@@ -426,10 +556,12 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                 conn = conn_cls(host, port, timeout=10, context=no_verify)
             else:
                 conn = conn_cls(host, port, timeout=10)
-            conn.request("GET", path)
+            conn.request("GET", path, headers=ctx.request_headers())
             resp = conn.getresponse()
             responses += 1
             body_head = resp.read(4000).decode("utf-8", "replace")
+            if path == "/":
+                root_body = body_head
             key = path.strip("/").rstrip("/") or "/"
             marker = resp.status == 200 and interesting.get(key)
             log_lines.append(f"[{resp.status}] {path}")
@@ -440,7 +572,8 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                                      "title": "Web form discovered",
                                      "detail": m.group(0)[:200],
                                      "evidence": f"form on {url}",
-                                     "host": host, "port": port, "path": path,
+                                     "host": host, "port": port,
+                                     "vhost": ctx.vhost, "path": path,
                                      "url": url, "severity": "INFO",
                                      "cvss_hint": 0.0})
                 if re.search(r"password", body_head, re.I):
@@ -448,11 +581,12 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                                      "title": "Login/password form present",
                                      "detail": "login/password field present",
                                      "evidence": f"password field on {url}",
-                                     "host": host, "port": port, "path": path,
+                                     "host": host, "port": port,
+                                     "vhost": ctx.vhost, "path": path,
                                      "url": url, "severity": "INFO",
                                      "cvss_hint": 0.0})
             elif marker and resp.status == 200:
-                critical = key.startswith(".git/") or key in (
+                critical = key.startswith((".git/", "git/", "_git/")) or key in (
                     ".env", "backup.zip", "config.php.bak")
                 findings.append({
                     "type": "vuln", "source": "web_audit",
@@ -461,14 +595,16 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                     "severity": "CRITICAL" if critical else "MEDIUM",
                     "detail": f"{path}: {marker}",
                     "evidence": f"HTTP 200 on {url}",
-                    "host": host, "port": port, "path": path, "url": url,
+                    "host": host, "port": port, "vhost": ctx.vhost,
+                    "path": path, "url": url,
                 })
             elif resp.status == 403:
                 findings.append({"type": "web_403", "source": "web_audit",
                                  "title": f"{path} forbidden",
                                  "detail": f"{path} returns 403 (exists?)",
                                  "evidence": f"HTTP 403 on {url}",
-                                 "host": host, "port": port, "path": path,
+                                 "host": host, "port": port,
+                                 "vhost": ctx.vhost, "path": path,
                                  "url": url, "severity": "LOW",
                                  "cvss_hint": 3.0})
         except (OSError, ConnectionError, http.client.HTTPException) as exc:
@@ -479,6 +615,16 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                     conn.close()
             except Exception:
                 pass
+    if root_body:
+        js_texts = []
+        for script_url in _script_sources(root_body, base):
+            js_texts.append(_fetch_web_asset(
+                scheme, host, port, script_url, ctx.request_headers()))
+        js_endpoints = _extract_js_endpoints(root_body, js_texts, base)
+        for finding in js_endpoints:
+            finding["vhost"] = ctx.vhost
+        findings.extend(js_endpoints)
+        log_lines.append(f"[JS] {len(js_endpoints)} endpoint(s) discovered")
     result.stdout = "\n".join(log_lines)
     result.findings = findings
     if responses:

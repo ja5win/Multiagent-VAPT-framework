@@ -44,7 +44,7 @@ class PipelineError(RuntimeError):
 def new_state(target: str, scope_hosts: list[str] | None = None,
               domain: str = "", company: str = "",
               operator: str = "vapt-op", mode: str = MODE_MIDFIELD,
-              machine_name: str = "",
+              machine_name: str = "", vhost: str = "",
               kb_collection: str | None = None) -> dict[str, Any]:
     mode = mode if mode in MODES else MODE_MIDFIELD
     session_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid4().hex[:4]}"
@@ -65,6 +65,7 @@ def new_state(target: str, scope_hosts: list[str] | None = None,
         "company": company,
         "mode": mode,
         "machine_name": machine_name,
+        "vhost": vhost,
         "target": target,
         "scope_hosts": list(scope_hosts or []),
         "domain": domain,
@@ -104,6 +105,7 @@ class PipelineState:
         defaults = {
             "mode": MODE_MIDFIELD,
             "machine_name": "",
+            "vhost": "",
             "kb_collection": COLLECTION_NAME,
             "kb_ready": True,
             "context_enabled": True,

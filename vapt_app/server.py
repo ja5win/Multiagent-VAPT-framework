@@ -39,7 +39,7 @@ from config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 from org_rag_phase1.src.index import index_stats, reset_collection
 from org_rag_phase1.src.ingest import ingest_all
 from org_rag_phase1.src.index import index_chunks
-from org_rag_phase1.src.tools.base import ToolContext
+from org_rag_phase1.src.tools.base import ToolContext, normalize_vhost
 from org_rag_phase1.src.agents.recon import check_target_allowed
 from vapt_app import agents
 from vapt_app import documents as docmod
@@ -78,6 +78,7 @@ class SessionIn(BaseModel):
     mode: str = MODE_MIDFIELD
     company: str = ""
     machine_name: str = ""
+    vhost: str = ""
 
 
 class NotesIn(BaseModel):
@@ -141,6 +142,10 @@ def create_session(body: SessionIn) -> dict:
     if body.mode not in MODES:
         raise HTTPException(400, f"unknown mode {body.mode!r}; expected one of {MODES}")
     _check_host(body.target, body.scope_hosts)
+    try:
+        body.vhost = normalize_vhost(body.vhost)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     state = PipelineState.create(
         target=body.target,
         scope_hosts=body.scope_hosts,
@@ -149,6 +154,7 @@ def create_session(body: SessionIn) -> dict:
         mode=body.mode,
         company=body.company,
         machine_name=body.machine_name,
+        vhost=body.vhost,
     )
     return state.public_view()
 

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import datetime
 import re
+import shutil
 import socket
 import ssl
+import subprocess
 from typing import Any, Callable
 import http.client
 
@@ -26,6 +28,12 @@ CANDIDATE_PORTS = (21, 22, 25, 53, 80, 110, 123, 135, 139, 143, 443, 445,
 _HTTPS_PORTS = (443, 8443, 9443)
 
 _NMAP_BLOCKED_FLAGS = ("--script-args", "--datadir", "-iL/")
+_TLS_VERSION_LABELS = (
+    ("TLSv1", ssl.TLSVersion.TLSv1),
+    ("TLSv1.1", ssl.TLSVersion.TLSv1_1),
+    ("TLSv1.2", ssl.TLSVersion.TLSv1_2),
+    ("TLSv1.3", ssl.TLSVersion.TLSv1_3),
+)
 
 
 def _is_https_port(port: int) -> bool:
@@ -221,45 +229,197 @@ def _tech_guess(headers: dict[str, str], body: str) -> list[str]:
     return tech[:8]
 
 
-def _tls_posture(target: str, port: int) -> tuple[list[dict[str, Any]], list[str]]:
-    """Weak-TLS/cert findings (testssl.sh-lite semantics, pure python)."""
+def _cookie_flag_audit(target: str, port: int, set_cookies: list[str],
+                       secure: bool, vhost: str = "") -> list[dict[str, Any]]:
+    """Audit every Set-Cookie header (not just the last one)."""
+    findings: list[dict[str, Any]] = []
+    for raw in set_cookies:
+        first = raw.split(";", 1)[0].strip()
+        name = first.split("=", 1)[0].strip()
+        if not name:
+            continue
+        attrs = {part.split("=", 1)[0].strip().lower()
+                 for part in raw.split(";")[1:]}
+        missing = ["HttpOnly"] if "httponly" not in attrs else []
+        if secure and "secure" not in attrs:
+            missing.append("Secure")
+        if "samesite" not in attrs:
+            missing.append("SameSite")
+        if missing:
+            findings.append({
+                "type": "cookie_issue", "source": "http_probe",
+                "host": target, "port": port, "vhost": vhost,
+                "cookie_name": name, "missing": missing,
+                "evidence": (f"Set-Cookie {name!r} missing "
+                             f"{'/'.join(missing)} attributes"),
+            })
+    return findings
+
+
+def _tls_version_findings(
+    target: str, port: int, accepted: dict[str, bool],
+) -> tuple[list[dict[str, Any]], list[str]]:
     findings: list[dict[str, Any]] = []
     notes: list[str] = []
+    if accepted.get("TLSv1"):
+        findings.append({"type": "tls_issue", "host": target, "port": port,
+                         "issue": "legacy_tls_1_0", "protocol": "TLSv1.0",
+                         "evidence": "server completed a TLS 1.0 handshake"})
+    if accepted.get("TLSv1.1"):
+        findings.append({"type": "tls_issue", "host": target, "port": port,
+                         "issue": "legacy_tls_1_1", "protocol": "TLSv1.1",
+                         "evidence": "server completed a TLS 1.1 handshake"})
+    if not accepted.get("TLSv1.3"):
+        findings.append({"type": "tls_issue", "host": target, "port": port,
+                         "issue": "tls_1_3_not_offered", "protocol": "TLSv1.3",
+                         "evidence": "server did not negotiate TLS 1.3"})
+    offered = [label for label in ("TLSv1", "TLSv1.1", "TLSv1.2", "TLSv1.3")
+               if accepted.get(label)]
+    if offered:
+        notes.append("tls: accepted " + ", ".join(offered))
+    return findings, notes
+
+
+def _probe_tls_version(target: str, port: int, version: ssl.TLSVersion,
+                       server_hostname: str | None) -> tuple[bool, str]:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    if version in (ssl.TLSVersion.TLSv1, ssl.TLSVersion.TLSv1_1):
+        try:
+            context.set_ciphers("DEFAULT:@SECLEVEL=0")
+        except ssl.SSLError as exc:
+            return False, f"cipher policy: {exc.reason or exc}"
     try:
-        pem = ssl.get_server_certificate((target, port))
-    except (OSError, ssl.SSLError) as exc:
+        context.minimum_version = version
+        context.maximum_version = version
+    except (ValueError, ssl.SSLError) as exc:
+        return False, f"version unsupported: {exc}"
+    try:
+        with socket.create_connection((target, port), timeout=3) as sock:
+            sock.settimeout(3)
+            with context.wrap_socket(sock, server_hostname=server_hostname):
+                return True, ""
+    except (OSError, ssl.SSLError, ValueError) as exc:
+        return False, type(exc).__name__
+
+
+def _fetch_peer_cert(target: str, port: int,
+                     server_hostname: str | None) -> str:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((target, port), timeout=5) as sock:
+        sock.settimeout(5)
+        with context.wrap_socket(sock, server_hostname=server_hostname) as tls:
+            der = tls.getpeercert(binary_form=True)
+    return ssl.DER_cert_to_PEM_cert(der)
+
+
+def _cert_details(pem: str) -> dict[str, Any]:
+    """Parse a certificate through public APIs, never ``_ssl._test_decode_cert``."""
+    try:
+        from cryptography import x509
+        from cryptography.x509.oid import NameOID
+    except ImportError:
+        x509 = None
+    if x509 is not None:
+        try:
+            cert = x509.load_pem_x509_certificate(pem.encode())
+            names = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
+            not_after = getattr(cert, "not_valid_after_utc", None)
+            if not_after is None:
+                not_after = cert.not_valid_after.replace(
+                    tzinfo=datetime.timezone.utc)
+            return {"cn": names[0].value if names else "?",
+                    "not_after": not_after, "not_after_text": str(not_after)}
+        except Exception:
+            return {}
+    openssl = shutil.which("openssl")
+    if not openssl:
+        return {}
+    try:
+        proc = subprocess.run(
+            [openssl, "x509", "-noout", "-subject", "-enddate"],
+            input=pem, text=True, capture_output=True, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    if proc.returncode != 0:
+        return {}
+    cn = "?"
+    match = re.search(r"CN\s*=\s*([^,\n]+)", proc.stdout)
+    if match:
+        cn = match.group(1).strip()
+    not_after = None
+    match = re.search(r"notAfter=(.+)", proc.stdout)
+    if match:
+        text = match.group(1).strip()
+        try:
+            not_after = datetime.datetime.strptime(
+                text, "%b %d %H:%M:%S %Y %Z").replace(
+                tzinfo=datetime.timezone.utc)
+        except ValueError:
+            not_after = None
+        return {"cn": cn, "not_after": not_after, "not_after_text": text}
+    return {"cn": cn, "not_after": None, "not_after_text": ""}
+
+
+def _tls_posture(target: str, port: int,
+                 server_hostname: str | None = None) -> tuple[list[dict[str, Any]], list[str]]:
+    """Weak-TLS/cert findings (testssl.sh-lite semantics, pure python).
+
+    Version support is recorded with real handshakes in a fresh SSLContext per
+    protocol; certificate details are parsed through ``cryptography`` when
+    installed, otherwise through the ``openssl`` CLI.
+    """
+    findings: list[dict[str, Any]] = []
+    notes: list[str] = []
+    accepted: dict[str, bool] = {}
+    errors: dict[str, str] = {}
+    for label, version in _TLS_VERSION_LABELS:
+        ok, error = _probe_tls_version(
+            target, port, version, server_hostname or target)
+        accepted[label] = ok
+        if error:
+            errors[label] = error
+    if not any(accepted.values()):
+        detail = next(iter(errors.values()), "no version negotiated")
         return ([{"type": "tls_issue", "host": target, "port": port,
                   "issue": "tls_not_inspectable",
-                  "evidence": f"TLS probe failed: {type(exc).__name__}"}],
-                [f"tls: not inspectable ({type(exc).__name__})"])
+                  "evidence": f"TLS probe failed: {detail}"}],
+                [f"tls: not inspectable ({detail})"])
+    version_findings, version_notes = _tls_version_findings(
+        target, port, accepted)
+    findings.extend(version_findings)
+    notes.extend(version_notes)
+
     try:
-        cert = ssl._ssl._test_decode_cert(pem)  # type: ignore[attr-defined]
-    except Exception:
-        return [], ["tls: cert fetched (details unavailable)"]
-    cn = next((v for r in cert.get("subject", ()) for k, v in r
-               if k == "commonName"), "?")
-    not_after = cert.get("notAfter")
-    if not_after:
-        try:
-            expires = datetime.datetime.strptime(
-                not_after, "%b %d %H:%M:%S %Y %Z").replace(
-                tzinfo=datetime.timezone.utc)
-            days = (expires - datetime.datetime.now(datetime.timezone.utc)).days
-        except ValueError:
-            days = None
-        if days is not None and days < 0:
+        pem = _fetch_peer_cert(target, port, server_hostname or target)
+    except (OSError, ssl.SSLError) as exc:
+        notes.append(f"tls: cert unavailable ({type(exc).__name__})")
+        return findings, notes
+    details = _cert_details(pem)
+    if not details:
+        notes.append("tls: cert fetched (details unavailable)")
+        return findings, notes
+    cn = details.get("cn", "?")
+    expires = details.get("not_after")
+    not_after = details.get("not_after_text", "")
+    if expires is not None:
+        days = (expires - datetime.datetime.now(datetime.timezone.utc)).days
+        if days < 0:
             findings.append({"type": "tls_issue", "host": target, "port": port,
                              "issue": "expired_certificate",
                              "evidence": f"certificate expired on {not_after}"})
             notes.append(f"tls: EXPIRED certificate ({not_after})")
-        elif days is not None and days < 90:
+        elif days < 90:
             findings.append({"type": "tls_issue", "host": target, "port": port,
                              "issue": "short_lived_certificate",
                              "evidence": f"certificate expires in {days} days ({not_after})"})
             notes.append(f"tls: expires in {days}d (CN={cn})")
-        elif days is not None:
+        else:
             notes.append(f"tls: cert valid for {days}d (CN={cn})")
-    if cn == "?":
+    elif cn == "?":
         notes.append("tls: CN unavailable")
     return findings, notes
 
@@ -283,22 +443,28 @@ def http_probe(ctx: ToolContext, ports: list[int] | None = None) -> ToolResult:
                 no_verify.verify_mode = ssl.CERT_NONE
                 conn = http.client.HTTPSConnection(target, port, timeout=10,
                                                    context=no_verify)
-                tls_findings, tls_notes = _tls_posture(target, port)
+                tls_findings, tls_notes = _tls_posture(
+                    target, port, ctx.vhost or None)
                 findings.extend(tls_findings)
                 if tls_notes:
                     log_lines.append(f"[{port}] {tls_notes[0]}")
             else:
                 conn = http.client.HTTPConnection(target, port, timeout=10)
-            conn.request("GET", "/")
+            conn.request("GET", "/", headers=ctx.request_headers())
             resp = conn.getresponse()
-            headers = dict(resp.getheaders())
+            raw_headers = resp.getheaders()
+            headers: dict[str, str] = {}
+            for key, value in raw_headers:
+                headers.setdefault(key, value)
+            set_cookies = [value for key, value in raw_headers
+                           if key.lower() == "set-cookie"]
             body = resp.read(20000).decode("utf-8", "replace")
             title_m = re.search(r"<title[^>]*>(.*?)</title>", body, re.S | re.I)
             tech = _tech_guess(headers, body)
             log_lines.append(f"[{port}] HTTP {resp.status} {resp.reason} — {', '.join(tech) or 'no tech markers'}")
             findings.append({
                 "type": "http_service", "host": target, "port": port,
-                "status_code": resp.status,
+                "vhost": ctx.vhost, "status_code": resp.status,
                 "server": headers.get("Server", ""),
                 "title": (title_m.group(1).strip()[:80] if title_m else ""),
                 "technologies": tech,
@@ -309,12 +475,15 @@ def http_probe(ctx: ToolContext, ports: list[int] | None = None) -> ToolResult:
             })
             for header, msg in _required_header_audit(headers):
                 findings.append({"type": "missing_header", "host": target,
-                                 "port": port, "header": header,
-                                 "evidence": msg})
+                                 "port": port, "vhost": ctx.vhost,
+                                 "header": header, "evidence": msg})
+            findings.extend(_cookie_flag_audit(
+                target, port, set_cookies, _is_https_port(port), ctx.vhost))
         except (OSError, ConnectionError, http.client.HTTPException) as exc:
             log_lines.append(f"[{port}] unreached ({type(exc).__name__})")
             findings.append({
                 "type": "http_unreachable", "host": target, "port": port,
+                "vhost": ctx.vhost,
                 "evidence": f"tcp/{port} did not answer HTTP: {type(exc).__name__}",
             })
         finally:

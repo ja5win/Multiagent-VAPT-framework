@@ -10,7 +10,7 @@ COPY package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 
 COPY certs/ /app/certs/
-COPY .env /app/.env
+COPY .env.example /app/.env
 COPY server.js ./
 COPY public ./public
 

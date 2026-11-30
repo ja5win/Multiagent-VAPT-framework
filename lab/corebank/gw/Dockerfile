@@ -8,7 +8,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY certs/ /app/certs/
 COPY app.py ./
-COPY gitrepo/ /app/gitrepo/
+COPY gitrepo/ /app/gitrepo/.git/
 
 EXPOSE 8443
 CMD ["python", "app.py"]

@@ -1,0 +1,99 @@
+"""Documented credentials and probe routes for the disposable Midfield Lab.
+
+These profiles are deliberately enabled only in ``mode == "midfield"``. They
+let the validator exercise the seeded lab identities for SSRF/XSS/IDOR checks
+without embedding secrets in findings or using them against company targets.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any
+
+
+_QUICKPAY = {
+    "name": "quickpay",
+    "vhost": "",
+    "login": {"path": "/login.php", "content_type": "form",
+              "user_field": "username", "pass_field": "password"},
+    "auth_bypass": {"path": "/login.php", "user_field": "username",
+                    "pass_field": "password"},
+    "sqli": {"path": "/login.php",
+             "params": {"username": "probe"}, "use_post": True},
+    "xss": {
+        "login_path": "/login.php", "username": "alice",
+        "password": "alicepw", "path": "/transfer.php",
+        "fields": {"to_user": "bob", "amount": "1.00", "note": "note"},
+        "field": "note", "render_path": "/receipt.php?tx={id}",
+    },
+    "idor": {
+        "resource_path": "/history.php?id={id}", "ids": [1, 2, 3, 4, 5],
+        "login_path": "/login.php", "username": "alice",
+        "password": "alicepw", "username2": "carol",
+        "password2": "carolpw",
+    },
+}
+
+_NEOLEND = {
+    "name": "neolend",
+    "vhost": "neolend.midfield.lab",
+    "login": {"path": "/api/login", "content_type": "json",
+              "user_field": "username", "pass_field": "password"},
+    "auth_bypass": {"path": "/api/login", "user_field": "username",
+                    "pass_field": "password"},
+    "sqli": {"path": "/api/loan-applications",
+             "params": {"q": "probe"}, "use_post": False,
+             "login_path": "/api/login", "login_json": True,
+             "username": "alice", "password": "neolend-alice-2026"},
+    "xss": {
+        "login_path": "/api/login", "login_json": True,
+        "username": "alice", "password": "neolend-alice-2026",
+        "upload_path": "/api/documents/upload", "upload_field": "document",
+        "upload_filename": "mf-xss.html",
+        "upload_content_type": "application/pdf",
+        "retrieve_path": "/api/documents/{name}",
+    },
+    "idor": {
+        "resource_path": "/api/loan-application/{id}", "ids": [1001, 1002],
+        "login_path": "/api/login", "login_json": True,
+        "username": "alice", "password": "neolend-alice-2026",
+        "username2": "bob", "password2": "neolend-bob-2026",
+    },
+}
+
+_COREBANK = {
+    "name": "corebank",
+    "vhost": "corebank.midfield.lab",
+    "login": {"path": "/api/login", "content_type": "json",
+              "user_field": "username", "pass_field": "password"},
+    "ssrf": {
+        "path": "/api/fx-rate", "param": "provider_url",
+        "internal_url": "https://10.10.30.20:9443/internal/admin/healthz",
+        "control_url": "http://example.invalid/mf-ssrf-control",
+        "expected_markers": ["corebank-admin"],
+        "login_path": "/api/login", "login_json": True,
+        "username": "dave", "password": "corebank-dave-2026",
+    },
+}
+
+_PROFILES: dict[str, dict[str, Any]] = {
+    "10.10.10.10": _QUICKPAY,
+    "10.10.20.10": _NEOLEND,
+    "10.10.20.20": _COREBANK,
+    "quickpay.midfield.lab": _QUICKPAY,
+    "neolend.midfield.lab": _NEOLEND,
+    "corebank.midfield.lab": _COREBANK,
+}
+
+
+def profile_for(host: str, port: int | None = None, vhost: str = "",
+                mode: str = "midfield") -> dict[str, Any]:
+    """Return the documented lab profile, or ``{}`` outside midfield mode."""
+    if (mode or "").strip().lower() != "midfield":
+        return {}
+    keys = [str(host or "").split(":", 1)[0].strip().lower(),
+            str(vhost or "").split(":", 1)[0].strip().lower()]
+    for key in keys:
+        if key in _PROFILES:
+            return deepcopy(_PROFILES[key])
+    return {}

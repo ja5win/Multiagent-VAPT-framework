@@ -36,6 +36,8 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
         lines.append(f"- **Machine:** {ap(data['machine_name'])}")
     if data.get("domain"):
         lines.append(f"- **Domain:** {ap(data['domain'])}")
+    if data.get("vhost"):
+        lines.append(f"- **Virtual host:** {ap(data['vhost'])}")
     lines.append(f"- **Mode:** `{ap(mode)}`")
     lines.append(f"- **Operator (human-in-the-loop):** {ap(data.get('operator', 'vapt-op'))}")
     if evaluation:
@@ -76,7 +78,22 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
     exp = _stage_summary(state_obj, 4, "stage4_exploit.json")
     lines.append(_stage_lines(exp, "Confirmed findings", "tools"))
     hits = _confirmed_finding_rows(exp)
-    lines.append("")
+    observed = _observed_finding_rows(state_obj, hits)
+    if observed:
+        lines.append("### Observed findings (not Stage-4 confirmed)")
+        lines.append("_Detected during discovery or validation and shown for "
+                     "operator review; these are not promoted to Stage-4 "
+                     "confirmation._")
+        lines.append("")
+        lines.append("| Source | Finding | Location | Evidence |")
+        lines.append("|---|---|---|---|")
+        for row in observed:
+            lines.append(
+                f"| {ap(row.get('source', 'scan'))} "
+                f"| {ap(row.get('title') or row.get('type', 'finding'))} "
+                f"| {ap(row.get('location', ''))} "
+                f"| {ap(str(row.get('evidence', ''))[:240])} |")
+        lines.append("")
 
     if str(narrative or "").strip():
         lines.append("## Model-authored analysis")
@@ -134,8 +151,9 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
                  "as listed per stage above.")
     lines.append("- Stage 4 is validation-only, not exploitation: msf check / "
                  "sqlmap --batch --level=1 --risk=1 / GET path confirmation / "
-                 "benign python PoCs. No payloads, credential use or data "
-                 "access were performed.")
+                 "benign python PoCs. Midfield lab profiles may authenticate "
+                 "with documented seed accounts and write unique XSS canaries; "
+                 "no data exfiltration, exploit chain or shell was performed.")
     lines.append("- Model-unreachable stages ran the documented deterministic "
                  "tool plan and are labelled `fallback-deterministic`.")
     if evaluation:
@@ -210,6 +228,61 @@ def _confirmed_finding_rows(exp_run: dict[str, Any]) -> list[dict[str, Any]]:
             f = dict(f)
             f.setdefault("source", f.get("source", "exploit"))
             rows.append(f)
+    return rows
+
+
+_OBSERVED_TYPES = {
+    "missing_header", "cookie_issue", "tls_issue", "web_form", "auth_form",
+    "web_path", "web_endpoint", "web_403", "vuln", "tls_grade",
+}
+
+
+def _observed_finding_rows(state_obj, confirmed: list[dict[str, Any]],
+                           limit: int = 40) -> list[dict[str, Any]]:
+    """Latest-run observations that are useful evidence but were not confirmed."""
+    seen: set[tuple[str, ...]] = set()
+    confirmed_keys = {
+        (str(f.get("title") or ""), str(f.get("path") or ""),
+         str(f.get("host") or ""), str(f.get("port") or ""))
+        for f in confirmed
+    }
+    rows: list[dict[str, Any]] = []
+    for stage_n in (1, 2, 4):
+        try:
+            runs = state_obj.stage(stage_n).get("runs") or []
+        except Exception:
+            continue
+        for run in runs[-1:]:
+            for finding in run.get("findings") or []:
+                ftype = str(finding.get("type") or "")
+                if ftype not in _OBSERVED_TYPES:
+                    continue
+                title = str(finding.get("title") or finding.get("issue")
+                            or finding.get("header")
+                            or finding.get("cookie_name") or ftype)
+                key = (ftype, title, str(finding.get("host") or ""),
+                       str(finding.get("port") or ""),
+                       str(finding.get("path") or ""),
+                       str(finding.get("evidence") or "")[:80])
+                location = ":".join(str(finding.get(k) or "") for k in
+                                    ("host", "port") if finding.get(k))
+                if finding.get("path"):
+                    location += str(finding.get("path"))
+                confirmed_key = (title, str(finding.get("path") or ""),
+                                 str(finding.get("host") or ""),
+                                 str(finding.get("port") or ""))
+                if key in seen or confirmed_key in confirmed_keys:
+                    continue
+                seen.add(key)
+                rows.append({
+                    "source": finding.get("source") or f"stage{stage_n}",
+                    "type": ftype,
+                    "title": title,
+                    "location": location,
+                    "evidence": finding.get("evidence", ""),
+                })
+                if len(rows) >= limit:
+                    return rows
     return rows
 
 

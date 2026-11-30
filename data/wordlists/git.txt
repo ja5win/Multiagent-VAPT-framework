@@ -7,3 +7,7 @@
 .git/packed-refs
 .git/refs
 .git/refs/heads
+_git/HEAD
+_git/config
+git/HEAD
+git/config

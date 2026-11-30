@@ -29,6 +29,7 @@ import requests
 from org_rag_phase1.config import COLLECTION_NAME
 from org_rag_phase1.src.retrieve import format_context_for_prompt, retrieve_org_context
 from org_rag_phase1.src.tools.base import ToolContext, ToolResult
+from vapt_app.lab_profiles import profile_for
 from vapt_app.plans import recon_plan, scan_plan
 from vapt_app.priority import (build_observation_graph, dedupe_findings,
                                 prioritize, _port_of)
@@ -187,7 +188,8 @@ def exploit_task(state: dict[str, Any], targets: list[dict[str, Any]],
           "CONFIRMED; an HTTP 200 on / is observed-only and does not confirm "
           "a banner/header finding. Do not claim a WAF or perimeter control was "
           "bypassed, code execution, credential use or data access that was "
-          "not demonstrated."
+          "not demonstrated. The platform may use only its documented "
+          "midfield lab seed accounts for the profile probes."
     )
 
 
@@ -203,22 +205,48 @@ def _run_findings(state: Any, n: int) -> list[dict[str, Any]]:
 
 
 def _endpoints_from_scan(state: Any) -> dict[str, Any]:
-    """Derive the login endpoint from stage-2 form findings when the session
-    has none recorded (generic app paths differ, e.g. /login vs /login.php)."""
+    """Derive login/lookup endpoints from stage-2 form and JavaScript findings."""
+    endpoints: dict[str, Any] = {}
     for f in _run_findings(state, 2):
-        if f.get("type") not in ("web_form", "auth_form"):
-            continue
-        detail = str(f.get("detail") or "")
-        m = re.search(r"""action=["']([^"']+)""", detail)
-        if not m:
-            continue
-        path = m.group(1)
-        if not path.startswith("/"):
-            path = "/" + path
-        return {"login": {"path": path, "method": "post",
-                          "params": {"username": "username",
-                                     "password": "password"}}}
-    return {}
+        ftype = f.get("type")
+        if ftype == "web_endpoint":
+            path = str(f.get("path") or "")
+            if not path.startswith("/"):
+                path = "/" + path
+            method = str(f.get("method") or "GET").upper()
+            params = f.get("params") if isinstance(f.get("params"), dict) else {}
+            endpoint = {
+                "path": path, "method": method,
+                "params": params or {},
+                "content_type": f.get("content_type") or "form",
+                "source": "web_audit",
+            }
+            low = path.lower()
+            if "login" in low and (
+                    "login" not in endpoints
+                    or endpoints["login"].get("method") != "POST"
+                    or method == "POST"):
+                endpoints["login"] = endpoint
+            elif method == "GET" and "lookup" not in endpoints and params:
+                endpoints["lookup"] = endpoint
+        elif ftype in ("web_form", "auth_form"):
+            detail = str(f.get("detail") or "")
+            path = str(f.get("path") or "")
+            m = re.search(r"""action=["']([^"']+)""", detail)
+            if m:
+                path = m.group(1)
+            if not path or path.rstrip("/") == "":
+                continue
+            if not path.startswith("/"):
+                path = "/" + path
+            fields = re.findall(
+                r"<input\b[^>]*\bname\s*=\s*[\"']([^\"']+)", detail, re.I)
+            endpoint = {"path": path, "method": "post",
+                        "params": {name: name for name in fields},
+                        "content_type": "form", "source": "web_audit"}
+            if ("login" in path.lower() or ftype == "auth_form") and "login" not in endpoints:
+                endpoints["login"] = endpoint
+    return endpoints
 
 
 # --------------------------------------------------------------------------
@@ -239,6 +267,7 @@ def run_stage(state_obj, n: int, base_url: str, model: str,
         allow_hosts=tuple(state_obj.data.get("scope_hosts", [])),
         emit=emit,
         timeout=420.0,
+        vhost=state_obj.data.get("vhost") or "",
     )
     runner = StageRunner(ctx, base_url, model)
     try:
@@ -782,19 +811,24 @@ def _narrative_priority(pri: dict[str, Any], retrieval: dict,
 # 4 — EXPLOIT / VALIDATE (non-destructive confirmation)
 
 
+_GIT_ARTIFACT_RE = re.compile(r"^/(?:\.git|_git|git)/(?:HEAD|config|index)$", re.I)
+
+
 def _git_paths_from_findings(findings: list[dict[str, Any]]) -> list[str]:
     paths: set[str] = set()
     for f in findings:
         path = str(f.get("path") or "")
-        if path.startswith("/.git/") or path.startswith(".git/"):
+        if _GIT_ARTIFACT_RE.match("/" + path.lstrip("/")):
             paths.add("/" + path.lstrip("/"))
         text = " ".join(str(f.get(k) or "") for k in ("title", "detail", "evidence"))
-        for candidate in ("/.git/HEAD", "/.git/config"):
+        for candidate in ("/.git/HEAD", "/.git/config", "/git/HEAD",
+                          "/git/config", "/_git/HEAD", "/_git/config"):
             if candidate in text:
                 paths.add(candidate)
-    if not paths and any(".git" in str(f.get("title") or f.get("detail") or "")
+    if not paths and any(re.search(r"(?i)(?:\.git|_git|/git)(?:/|\b)",
+                                   str(f.get("title") or f.get("detail") or ""))
                          for f in findings):
-        paths.update(("/.git/HEAD", "/.git/config"))
+        paths.update(("/.git/HEAD", "/.git/config", "/git/HEAD", "/git/config"))
     return sorted(paths)
 
 
@@ -841,9 +875,19 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
     if not confirm_paths:
         confirm_paths = ["/.git/HEAD", "/.git/config"]
     endpoints = data.get("endpoints") or _endpoints_from_scan(state_obj)
-    login_eps = endpoints.get("login") or {}
+    profile = profile_for(host, port, data.get("vhost") or "",
+                          _mode(state_obj))
+    if profile.get("login"):
+        login_eps = dict(profile["login"])
+        login_params = {login_eps.get("user_field", "username"):
+                        login_eps.get("user_field", "username"),
+                        login_eps.get("pass_field", "password"):
+                        login_eps.get("pass_field", "password")}
+        endpoints["login"] = login_eps
+    else:
+        login_eps = endpoints.get("login") or {}
+        login_params = login_eps.get("params") or {}
     login_path = login_eps.get("path", "/login")
-    login_params = login_eps.get("params") or {}
     lookup = endpoints.get("lookup") or {}
     lookup_path = lookup.get("path", "/lookup")
     lookup_params = lookup.get("params") or {}
@@ -856,14 +900,19 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
                        "profile": "git" if git_findings else "common",
                        "scheme": scheme}),
     ]
-    if login_eps:
+    if profile.get("auth_bypass"):
+        plan.append(("auth_bypass_probe", {
+            "port": port, **profile["auth_bypass"]}))
+    elif login_eps:
         plan.append(("auth_bypass_probe", {"port": port, "path": login_path,
                                            "user_field": user_field,
                                            "pass_field": pass_field}))
-    if login_params:
+    if profile.get("sqli"):
+        plan.append(("sqli_probe", {"port": port, **profile["sqli"]}))
+    elif login_params:
         plan.append(("sqli_probe", {"port": port, "path": login_path,
                                     "params": login_params, "use_post": True}))
-    if lookup_params:
+    if lookup_params and not profile.get("sqli"):
         param = list(lookup_params.keys())[0]
         plan += [
             ("sqli_probe", {"port": port, "path": lookup_path,
@@ -872,6 +921,12 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
                 "url": f"{scheme}://{host}:{port}{lookup_path}",
                 "param": param, "port": port}),
         ]
+    if profile.get("ssrf"):
+        plan.append(("ssrf_probe", {"port": port, **profile["ssrf"]}))
+    if profile.get("xss"):
+        plan.append(("xss_probe", {"port": port, **profile["xss"]}))
+    if profile.get("idor"):
+        plan.append(("idor_probe", {"port": port, **profile["idor"]}))
 
     def attempted(name: str):
         return lambda results: any(r.name == name for r in results)
@@ -911,13 +966,25 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
 
 
 def _primary_port(state_obj) -> int:
-    for f in _run_findings(state_obj, 1):
-        if f.get("type") == "http_service" and isinstance(f.get("port"), int):
-            return f["port"]
-    for f in _run_findings(state_obj, 1):
-        if f.get("type") == "open_port" and isinstance(f.get("port"), int):
-            return f["port"]
-    return 80
+    findings = _run_findings(state_obj, 1)
+    http_ports = [f["port"] for f in findings
+                  if f.get("type") == "http_service"
+                  and isinstance(f.get("port"), int)]
+    open_ports = [f["port"] for f in findings
+                  if f.get("type") == "open_port"
+                  and isinstance(f.get("port"), int)]
+    target_port = _port_of(state_obj.data.get("target"))
+    if target_port and target_port in (http_ports + open_ports):
+        return target_port
+    for preferred in (443, 8443, 9443):
+        if preferred in http_ports:
+            return preferred
+    if http_ports:
+        return http_ports[0]
+    for preferred in (443, 8443, 9443):
+        if preferred in open_ports:
+            return preferred
+    return open_ports[0] if open_ports else 80
 
 
 # --------------------------------------------------------------------------

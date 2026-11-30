@@ -7,7 +7,8 @@ can advance. Retrieval is local by default: CPU embeddings, ChromaDB, and any
 OpenAI-compatible LLM endpoint.
 
 > Lab and research use only. The pipeline is confirmation-only and does not
-> perform exploitation, credential use, or data exfiltration.
+> perform exploitation or exfiltrate data. In the disposable lab it uses
+> documented seed accounts and benign canaries to validate XSS/IDOR/SSRF.
 
 ## Pipeline
 
@@ -16,13 +17,14 @@ OpenAI-compatible LLM endpoint.
 | 1 · RECON | Discover live services and context | nmap, masscan, http_probe, DNS/OSINT |
 | 2 · SCANNING | Collect vulnerability evidence | nuclei, nikto, sslyze, web_audit, NVD |
 | 3 · PRIORITIZE | Rank findings against organizational context | RAG retrieval, graph, EPSS, comparator |
-| 4 · VALIDATE | Confirm findings non-destructively | web_path_check, ffuf, sqlmap check, msf check |
+| 4 · VALIDATE | Confirm findings non-destructively | web_path_check, ffuf, sqlmap/msf check, auth/SSRF/XSS/IDOR probes |
 | 5 · REPORT | Produce Markdown and PDF evidence report | RAG remediation/compliance, renderer |
 
 Stage 4 is stored internally as `EXPLOIT` for compatibility but is displayed as
-`VALIDATE`. It confirms that a finding exists; it never delivers a payload,
-dumps data, writes files, or installs a shell. Each stage moves through
-`pending → running → awaiting_review → approved`.
+`VALIDATE`. It confirms that a finding exists; it never runs an exploit chain,
+exfiltrates data, or installs a shell. Lab-profile probes may authenticate with
+documented seed accounts and write unique canaries into disposable lab data.
+Each stage moves through `pending → running → awaiting_review → approved`.
 
 ## Engagement modes
 
@@ -54,11 +56,18 @@ LLM_API_KEY=<your-key>
 EOF
 chmod 600 vapt.env
 
+# Build the shared organizational index once (add --reset to rebuild).
+python scripts/build_index.py --reset
+
 VAPT_STRICT_MODEL=1 .venv/bin/uvicorn vapt_app.server:app --host 127.0.0.1 --port 8090
 ```
 
 Open <http://127.0.0.1:8090>. Strict mode makes model outages or incomplete
 stage contracts fail visibly instead of silently using fallback output.
+
+For WAF-fronted lab targets, set the session **vhost** field to
+`neolend.midfield.lab` or `corebank.midfield.lab`. The probe still connects to
+the session target; only the HTTP `Host` header changes.
 
 ### Lab and tests
 
@@ -90,11 +99,13 @@ Expected smoke result: `SMOKE: 22 passed, 0 failed`.
 
 - Lab smoke test: **22/22** checks across all planted findings, the WAF
   pass/block matrix, and the CoreBank SSRF chain.
-- Test suite: **280 tests** (277 offline + 3 live-lab).
+- Test suite: **295 tests** (292 offline + 3 live-lab).
 - Strict five-stage run against QuickPay (`10.10.10.10:443`) completed on
   2026-11-19 with `openai/gpt-oss-120b`.
-- Latest NeoLend regression (`10.10.20.10:8443`) ranked **6** unique findings;
-  Stage 4 confirmed only the `/.env` exposure, with secret values redacted.
+- Live five-stage verification on 2026-11-30 confirmed QuickPay auth bypass,
+  SQLi, stored XSS, IDOR and weak cookies; NeoLend error-based SQLi, upload
+  XSS and IDOR through the WAF vhost; and CoreBank SSRF plus `.git` disclosure
+  through the WAF, including the base64 CRS 931 bypass.
 - The report renderer marks non-confirmed observations separately and never
   promotes an HTTP 200 response to a confirmed finding.
 

@@ -19,15 +19,40 @@ Design rules (enforced here, never left to the LLM):
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from org_rag_phase1.src.agents.recon import check_target_allowed
 
 DEFAULT_TIMEOUT = 240.0
+_VHOST_RE = re.compile(
+    r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?"
+    r"(?::[0-9]{1,5})?$")
+
+
+def normalize_vhost(value: str | None) -> str:
+    """Validate an operator-supplied virtual host / Host header value.
+
+    The request still connects to the session target; only the HTTP ``Host``
+    header changes. Reject schemes, paths, whitespace and CR/LF so a vhost can
+    never become header injection.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if "://" in text:
+        text = urlsplit(text).netloc
+    text = text.split("/", 1)[0]
+    if not _VHOST_RE.fullmatch(text):
+        raise ValueError(
+            f"invalid vhost {value!r}: expected a hostname or host:port "
+            "without scheme, path, whitespace or control characters")
+    return text
 
 
 # --------------------------------------------------------------------------
@@ -147,12 +172,23 @@ def _run_subprocess(
 
 @dataclass
 class ToolContext:
-    """Per-call execution context — carries the scope boundary."""
+    """Per-call execution context — carries the scope boundary and vhost."""
 
     target: str                 # allowed IP/hostname (already scope-checked)
     allow_hosts: tuple[str, ...] = ()
     emit: Callable[[str, dict[str, Any]], None] | None = None
     timeout: float = DEFAULT_TIMEOUT
+    vhost: str = ""             # optional Host header for vhost-routed targets
+
+    def __post_init__(self) -> None:
+        self.vhost = normalize_vhost(self.vhost)
+
+    def request_headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
+        """Headers for every HTTP probe; Host is set only when a vhost is in use."""
+        headers = {"Host": self.vhost} if self.vhost else {}
+        if extra:
+            headers.update({k: v for k, v in extra.items() if v is not None})
+        return headers
 
     def checked_target(self, requested: str | None = None) -> str:
         """The tool's requested target must live inside the session scope."""

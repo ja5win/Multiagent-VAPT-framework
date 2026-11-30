@@ -107,6 +107,7 @@ function applyStateToControls() {
   $("s-machine").value = state.machine_name || "";
   $("s-target").value = state.target || "";
   $("s-domain").value = state.domain || "";
+  $("s-vhost").value = state.vhost || "";
   $("s-scope").value = (state.scope_hosts || []).join(", ");
   $("writeup").value = state.writeup || "";
   syncModeUi(false);
@@ -132,6 +133,7 @@ async function newSession(keepFiles = false) {
   const body = JSON.stringify({
     target: target,
     domain: $("s-domain").value.trim(),
+    vhost: $("s-vhost").value.trim(),
     scope_hosts: scope,
     mode: mode,
     company: company,

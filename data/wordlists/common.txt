@@ -40,3 +40,6 @@ graphql
 console
 actuator
 actuator/health
+api/login
+api/loan-applications
+api/fx-rate
