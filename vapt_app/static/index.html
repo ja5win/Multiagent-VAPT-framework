@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CONTEXT-AWARE ∷ VAPT PIPELINE</title>
-<link rel="stylesheet" href="/app.css?v=20261130a">
+<link rel="stylesheet" href="/app.css?v=20261201a">
 </head>
 <body>
 <header>
@@ -17,10 +17,8 @@
     <select id="s-mode" title="engagement mode">
       <option value="midfield">Midfield demo (preloaded)</option>
       <option value="company">Company upload</option>
-      <option value="evaluation">Evaluation check (HTB)</option>
     </select>
     <input id="s-company" placeholder="company name" autocomplete="off" style="display:none">
-    <input id="s-machine" placeholder="HTB machine name (optional)" autocomplete="off" style="display:none">
     <input id="s-target" placeholder="target host[:port]  e.g. 10.10.10.10:443" value="10.10.10.10:443" autocomplete="off">
     <input id="s-domain" placeholder="domain (optional)" autocomplete="off">
     <input id="s-vhost" placeholder="vhost Host header (optional)" autocomplete="off">
@@ -67,20 +65,6 @@
       <div id="company-brief" class="company-brief"></div>
     </div>
 
-    <div id="evaluation-panel" class="setup-panel" style="display:none">
-      <p>Evaluation check mode runs the same five agents with no company
-      documents. Connect OpenVPN, enter the HackTheBox machine IP above, and
-      test reachability. Stage 3 is an honest context-blind CVSS/EPSS baseline.</p>
-      <div class="upload-row">
-        <button id="preflight" class="btn" type="button">TEST TARGET REACHABILITY</button>
-        <span id="preflight-status" class="dim"></span>
-      </div>
-      <textarea id="writeup" placeholder="Paste the HTB writeup reference here for side-by-side comparison in the final report."></textarea>
-      <div class="upload-row">
-        <button id="save-writeup" class="btn" type="button">SAVE WRITEUP REFERENCE</button>
-        <span id="writeup-status" class="dim"></span>
-      </div>
-    </div>
   </section>
 
   <nav id="strip">
@@ -104,6 +88,14 @@
     <div class="review">
       <h2>operator review</h2>
       <div id="summary" class="summary dim">run a stage to populate the review panel.</div>
+      <div id="check-panel" class="check-panel" style="display:none">
+        <div class="check-head">
+          <b>GROUND-TRUTH CHECK</b>
+          <span id="check-badge" class="badge">not run</span>
+          <button id="check-stage" class="btn" type="button">CHECK SELECTED STAGE</button>
+        </div>
+        <div id="check-result" class="check-result dim">Run a stage, then check it against the lab ground truth.</div>
+      </div>
       <textarea id="gatenotes" placeholder="approval notes (saved with the gate decision)"></textarea>
       <label id="exploit-consent-wrap" class="consent" style="display:none">
         <input id="exploit-consent" type="checkbox">
@@ -124,6 +116,6 @@
   <span class="dim">human-in-the-loop enforced server-side · tools skip-if-missing ·
   stage 4 is verification-only unless proof consent is recorded · scope guardrail active</span>
 </footer>
-<script src="/app.js?v=20261130b"></script>
+<script src="/app.js?v=20261201a"></script>
 </body>
 </html>

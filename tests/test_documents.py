@@ -1,4 +1,4 @@
-"""Company document upload, session KB isolation and evaluation mode tests."""
+"""Company document upload and session KB isolation tests."""
 
 from __future__ import annotations
 
@@ -9,10 +9,7 @@ from pathlib import Path
 import pytest
 
 from org_rag_phase1.src.index import get_collection, index_chunks, index_stats
-from vapt_app import agents as agents_mod
 from vapt_app import documents as docmod
-from vapt_app.agents import run_stage
-from vapt_app.report import render_markdown
 from vapt_app.state import PipelineError, PipelineState
 
 OFFLINE_LLM = "http://127.0.0.1:9/v1"
@@ -117,49 +114,3 @@ def test_company_mode_requires_kb_before_stage_one(tmp_path: Path) -> None:
     state.data["kb_ready"] = True
     state.begin_run(1)
     assert state.stage(1)["status"] == "running"
-
-
-def test_evaluation_stage_three_never_retrieves(tmp_path: Path, monkeypatch) -> None:
-    state = PipelineState.create(
-        base_dir=tmp_path, target="10.10.14.5", scope_hosts=["10.10.14.5"],
-        mode="evaluation", machine_name="Example",
-    )
-    assert state.data["context_enabled"] is False
-    assert state.data["kb_collection"] == ""
-
-    state.begin_run(1)
-    state.finish_run(1, "recon", [{"type": "open_port", "port": 443}])
-    state.approve(1)
-    state.begin_run(2)
-    state.finish_run(2, "scan", [{
-        "type": "missing_header", "title": "Missing security header",
-        "severity": "low", "port": 443,
-    }])
-    state.approve(2)
-
-    def boom(*args, **kwargs):
-        raise AssertionError("evaluation mode must not retrieve organizational context")
-
-    monkeypatch.setattr(agents_mod, "retrieve_org_context", boom)
-    events: list[tuple[str, dict]] = []
-    result = run_stage(state, 3, OFFLINE_LLM, OFFLINE_MODEL,
-                       lambda kind, payload: events.append((kind, payload)))
-
-    assert "error" not in result, result
-    assert result["ranking_mode"] == "context-blind-evaluation"
-    assert result["retrieval"] == {}
-    assert result["aware_ranking"]
-
-
-def test_evaluation_report_is_labelled_and_includes_writeup(tmp_path: Path) -> None:
-    state = PipelineState.create(
-        base_dir=tmp_path, target="10.10.14.5", scope_hosts=["10.10.14.5"],
-        mode="evaluation", machine_name="Example",
-    )
-    state.data["writeup"] = "HTB writeup: initial access through the exposed app."
-    md = render_markdown(state, {}, narrative="")
-    text = md.read_text()
-    assert "# HackTheBox Evaluation Report" in text
-    assert "Prioritization (evaluation baseline)" in text
-    assert "Evaluation writeup reference" in text
-    assert "initial access" in text

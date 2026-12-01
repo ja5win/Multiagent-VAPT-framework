@@ -56,12 +56,12 @@ Definitions and formulas: [metrics.md](metrics.md). Historical results:
 | Recon agent + memory loop | Done |
 | Recon/context evaluation harness | Done |
 | HITL five-stage pipeline | Done |
-| Company upload and HTB evaluation modes | Done |
+| Company upload, context-aware stages, and ground-truth checks | Done |
 | Lab, smoke tests, and report generation | Done |
 
 ## Near-term work
 
 - Add authenticated web tests and stronger XSS/IDOR confirmation.
 - Add hybrid retrieval/reranking and per-business-unit scoping.
-- Improve report evidence with screenshots and deterministic writeup scoring.
+- Improve report evidence with screenshots and richer ground-truth summaries.
 - Expand lab topology and segmentation coverage.

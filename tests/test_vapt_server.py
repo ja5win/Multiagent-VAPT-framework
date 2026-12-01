@@ -105,13 +105,12 @@ def test_unknown_session_404() -> None:
 # engagement modes / document upload
 
 
-def _new_mode_session(tmp_path, monkeypatch, mode: str, company: str = "",
-                      machine: str = "") -> str:
+def _new_mode_session(tmp_path, monkeypatch, mode: str, company: str = "") -> str:
     from vapt_app import state as state_mod
     monkeypatch.setattr(state_mod, "PIPELINE_DIR", tmp_path)
     r = client.post("/api/sessions", json={
         "target": "10.10.10.10:443", "scope_hosts": ["10.10.10.10"],
-        "mode": mode, "company": company, "machine_name": machine,
+        "mode": mode, "company": company,
     })
     assert r.status_code == 200, r.text
     return r.json()["session_id"]
@@ -206,21 +205,12 @@ def test_upload_blocked_after_pipeline_started(tmp_path, monkeypatch) -> None:
     assert "cannot be replaced" in r.text
 
 
-def test_evaluation_session_and_writeup_endpoint(tmp_path, monkeypatch) -> None:
-    sid = _new_mode_session(tmp_path, monkeypatch, "evaluation", machine="Example")
-    data = client.get(f"/api/sessions/{sid}").json()
-    assert data["mode"] == "evaluation"
-    assert data["machine_name"] == "Example"
-    assert data["context_enabled"] is False
-    assert data["kb_ready"] is True
-    assert data["kb_collection"] == ""
-    kb = client.get(f"/api/sessions/{sid}/kb")
-    assert kb.status_code == 200
-    assert kb.json()["total_chunks"] == 0
-    assert kb.json()["context_enabled"] is False
-
-    r = client.post(f"/api/sessions/{sid}/writeup",
-                    json={"writeup": "HTB writeup text"})
-    assert r.status_code == 200
-    assert r.json()["writeup_chars"] == len("HTB writeup text")
-    assert client.get(f"/api/sessions/{sid}").json()["writeup"] == "HTB writeup text"
+def test_evaluation_mode_is_no_longer_accepted(tmp_path, monkeypatch) -> None:
+    from vapt_app import state as state_mod
+    monkeypatch.setattr(state_mod, "PIPELINE_DIR", tmp_path)
+    r = client.post("/api/sessions", json={
+        "target": "10.10.10.10:443", "scope_hosts": ["10.10.10.10"],
+        "mode": "evaluation",
+    })
+    assert r.status_code == 400
+    assert "unknown mode" in r.text

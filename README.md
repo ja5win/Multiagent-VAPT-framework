@@ -34,17 +34,30 @@ The UI exposes this as a Stage 4 checkbox; the API is
 `{"consent": true, "acknowledgement": "proof-only"}`.
 Each stage moves through `pending → running → awaiting_review → approved`.
 
+## Ground-truth checks
+
+Stages 1–4 expose a **Check** action in the UI. It compares the latest run with
+the authoritative Midfield ground truth in `lab/ground_truth.json` and shows
+matched, missing, mismatched, forbidden, optional, and consent-skipped
+expectations. The deterministic match is the verdict; GPT-OSS only explains it
+for reviewers. Checks are advisory: they never approve a stage or change its
+status, and the result is stored with the run it evaluated.
+
+Checks are available only for Midfield sessions whose target and vhost resolve
+to a documented lab profile. Stage 5 (Report) is excluded. Proof expectations
+are consent-gated: without consent they are reported as skipped, with consent
+they become required. The API is
+`POST /api/sessions/{sid}/stage/{n}/check`.
+
 ## Engagement modes
 
 | Mode | Knowledge base | Behavior |
 |---|---|---|
 | `midfield` | Shared `org_knowledge` | Bundled demo corpus and lab target |
 | `company` | Per-session `org_<session_id>` | Upload `.txt/.md/.pdf/.docx`; classification and indexing are session-scoped |
-| `evaluation` | None | Context-blind CVSS/EPSS baseline for HTB-style evaluation and writeup comparison |
 
 Company uploads are capped at 80 files, 15 MB each, and 80 MB total. Extracted
-excerpts are sent to the configured LLM only after explicit consent. Evaluation
-mode never retrieves organizational documents.
+excerpts are sent to the configured LLM only after explicit consent.
 
 ## Quick start
 
@@ -112,7 +125,13 @@ Expected smoke result: `SMOKE: 22 passed, 0 failed`.
 
 - Lab smoke test: **22/22** checks across all planted findings, the WAF
   pass/block matrix, and the CoreBank SSRF chain.
-- Test suite: **304 tests** (offline + live-lab).
+- Ground-truth checks on real run `20261201-115555-06af` (QuickPay,
+  `10.10.10.10:443`): stages 1–4 all **PASS** with every required finding
+  matched and no mismatched or forbidden claims; the scan and prioritization
+  stages each have one optional expectation not observed, and Stage 4 correctly
+  skipped its three consent-gated proof expectations. Each check has a GPT-OSS
+  reviewer explanation.
+- Ground-truth matcher, Check API, and report rendering: **12 tests** passing.
 - Strict five-stage run against QuickPay (`10.10.10.10:443`) completed on
   2026-11-19 with `openai/gpt-oss-120b`.
 - Live five-stage verification on 2026-11-30 confirmed QuickPay auth bypass,

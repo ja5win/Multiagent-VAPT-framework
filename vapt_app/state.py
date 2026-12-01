@@ -27,8 +27,7 @@ APPROVED = "approved"
 
 MODE_MIDFIELD = "midfield"
 MODE_COMPANY = "company"
-MODE_EVALUATION = "evaluation"
-MODES = (MODE_MIDFIELD, MODE_COMPANY, MODE_EVALUATION)
+MODES = (MODE_MIDFIELD, MODE_COMPANY)
 
 LOCK = threading.RLock()
 
@@ -44,15 +43,11 @@ class PipelineError(RuntimeError):
 def new_state(target: str, scope_hosts: list[str] | None = None,
               domain: str = "", company: str = "",
               operator: str = "vapt-op", mode: str = MODE_MIDFIELD,
-              machine_name: str = "", vhost: str = "",
-              kb_collection: str | None = None) -> dict[str, Any]:
+              vhost: str = "", kb_collection: str | None = None) -> dict[str, Any]:
     mode = mode if mode in MODES else MODE_MIDFIELD
     session_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid4().hex[:4]}"
     if not company:
-        company = {
-            MODE_MIDFIELD: "Midfield Capital",
-            MODE_EVALUATION: "HackTheBox",
-        }.get(mode, "Uploaded company")
+        company = "Midfield Capital" if mode == MODE_MIDFIELD else "Uploaded company"
     if mode == MODE_COMPANY:
         collection = kb_collection or f"org_{session_id}"
     elif mode == MODE_MIDFIELD:
@@ -64,7 +59,6 @@ def new_state(target: str, scope_hosts: list[str] | None = None,
         "created_utc": _now(),
         "company": company,
         "mode": mode,
-        "machine_name": machine_name,
         "vhost": vhost,
         "target": target,
         "scope_hosts": list(scope_hosts or []),
@@ -76,8 +70,8 @@ def new_state(target: str, scope_hosts: list[str] | None = None,
             for i, name in enumerate(STAGE_NAMES)
         ],
         "kb_collection": collection,
-        "kb_ready": mode in (MODE_MIDFIELD, MODE_EVALUATION),
-        "context_enabled": mode != MODE_EVALUATION,
+        "kb_ready": mode == MODE_MIDFIELD,
+        "context_enabled": True,
         "kb_seeded": False,
         "analysis": {"status": "not_required" if mode != MODE_COMPANY else "idle"},
         "documents": [],
@@ -85,7 +79,6 @@ def new_state(target: str, scope_hosts: list[str] | None = None,
         "exploit_consent": False,
         "exploit_consent_utc": None,
         "exploit_policy": "proof-only",
-        "writeup": "",
     }
 
 
@@ -107,7 +100,6 @@ class PipelineState:
             self.data = json.load(fh)
         defaults = {
             "mode": MODE_MIDFIELD,
-            "machine_name": "",
             "vhost": "",
             "kb_collection": COLLECTION_NAME,
             "kb_ready": True,
@@ -118,7 +110,6 @@ class PipelineState:
             "exploit_consent": False,
             "exploit_consent_utc": None,
             "exploit_policy": "proof-only",
-            "writeup": "",
         }
         for key, value in defaults.items():
             self.data.setdefault(key, value)
@@ -151,6 +142,8 @@ class PipelineState:
                     try:
                         data = json.loads(f.read_text())
                     except (OSError, json.JSONDecodeError):
+                        continue
+                    if data.get("mode") == "evaluation":
                         continue
                     data["_has_report"] = (d / f"report_{d.name}.md").is_file()
                     out.append(data)

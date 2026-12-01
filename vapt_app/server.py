@@ -15,8 +15,7 @@ Endpoints (all JSON unless noted):
   POST /api/sessions/{sid}/analyse              — background document analysis
   GET  /api/sessions/{sid}/analysis             — analysis progress/result
   GET  /api/sessions/{sid}/kb                   — per-session KB stats
-  POST /api/sessions/{sid}/writeup              — HTB writeup reference
-  POST /api/sessions/{sid}/preflight            — target reachability probe
+  POST /api/sessions/{sid}/stage/{n}/check      — deterministic GT check + model explanation
   GET  /api/kb                   — shared RAG index stats
   POST /api/kb/reseed             — re-ingest + rebuild the org index
 """
@@ -26,7 +25,6 @@ from __future__ import annotations
 import json
 import logging
 import queue
-import socket
 import threading
 import time
 from pathlib import Path
@@ -44,9 +42,10 @@ from org_rag_phase1.src.index import index_chunks
 from org_rag_phase1.src.tools.base import ToolContext, normalize_vhost
 from org_rag_phase1.src.agents.recon import check_target_allowed
 from vapt_app import agents
+from vapt_app import checker
 from vapt_app import documents as docmod
-from vapt_app.state import (MODE_COMPANY, MODE_EVALUATION, MODE_MIDFIELD,
-                            MODES, PENDING, PipelineError, PipelineState)
+from vapt_app.state import (MODE_COMPANY, MODE_MIDFIELD, MODES, PENDING,
+                            PipelineError, PipelineState)
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +78,6 @@ class SessionIn(BaseModel):
     operator: str = "vapt-op"
     mode: str = MODE_MIDFIELD
     company: str = ""
-    machine_name: str = ""
     vhost: str = ""
 
 
@@ -91,10 +89,6 @@ class NotesIn(BaseModel):
 class ExploitConsentIn(BaseModel):
     consent: bool = False
     acknowledgement: str = ""
-
-
-class WriteupIn(BaseModel):
-    writeup: str = ""
 
 
 def _session(sid: str) -> PipelineState:
@@ -160,7 +154,6 @@ def create_session(body: SessionIn) -> dict:
         operator=body.operator,
         mode=body.mode,
         company=body.company,
-        machine_name=body.machine_name,
         vhost=body.vhost,
     )
     return state.public_view()
@@ -321,32 +314,18 @@ def session_kb(sid: str) -> dict:
     return stats
 
 
-@app.post("/api/sessions/{sid}/writeup")
-def save_writeup(sid: str, body: WriteupIn) -> dict:
+@app.post("/api/sessions/{sid}/stage/{n}/check")
+def check_stage(sid: str, n: int) -> dict:
+    """Run the advisory ground-truth check for one persisted stage run."""
     state = _session(sid)
-    state.data["writeup"] = body.writeup[:200000]
-    state.save()
-    return {"writeup_chars": len(state.data["writeup"])}
-
-
-@app.post("/api/sessions/{sid}/preflight")
-def preflight(sid: str) -> dict:
-    state = _session(sid)
-    raw = str(state.data.get("target") or "").strip()
-    host = raw.split("//")[-1].split("/")[0]
-    port = 80
-    if host.count(":") == 1:
-        host, port_s = host.rsplit(":", 1)
-        try:
-            port = int(port_s)
-        except ValueError:
-            port = 80
+    if n not in (1, 2, 3, 4):
+        raise HTTPException(400, "ground-truth checks are available for stages 1-4 only")
+    if _running(sid) or _analysis_running(sid):
+        raise HTTPException(409, "this session is already busy")
     try:
-        with socket.create_connection((host, port), timeout=4):
-            return {"reachable": True, "host": host, "port": port, "error": None}
-    except OSError as exc:
-        return {"reachable": False, "host": host, "port": port,
-                "error": f"{type(exc).__name__}: {exc}"}
+        return checker.run_stage_check(state, n, LLM_BASE_URL, LLM_MODEL)
+    except PipelineError as exc:
+        raise HTTPException(409, str(exc))
 
 
 @app.post("/api/sessions/{sid}/stage/{n}/approve")

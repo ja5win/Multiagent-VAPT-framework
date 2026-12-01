@@ -24,30 +24,21 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
 
     mode = data.get("mode", "midfield")
     company = data.get("company") or "Midfield Capital"
-    evaluation = mode == "evaluation"
-    lines.append("# HackTheBox Evaluation Report" if evaluation
-                 else f"# {company} VAPT Engagement Report")
+    lines.append(f"# {company} VAPT Engagement Report")
     lines.append(f"*Session `{data['session_id']}` · generated "
                  f"{time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}*")
     lines.append("")
     lines.append("## Engagement parameters")
     lines.append(f"- **Target:** {ap(data['target'])}")
-    if data.get("machine_name"):
-        lines.append(f"- **Machine:** {ap(data['machine_name'])}")
     if data.get("domain"):
         lines.append(f"- **Domain:** {ap(data['domain'])}")
     if data.get("vhost"):
         lines.append(f"- **Virtual host:** {ap(data['vhost'])}")
     lines.append(f"- **Mode:** `{ap(mode)}`")
     lines.append(f"- **Operator (human-in-the-loop):** {ap(data.get('operator', 'vapt-op'))}")
-    if evaluation:
-        lines.append("- **Context:** evaluation mode — no organizational "
-                     "documents, topology, policy or compliance context. "
-                     "Prioritization is a context-blind CVSS/EPSS baseline.")
-    else:
-        lines.append("- **Context:** organization documents were indexed into "
-                     "this session's knowledge base; citations are shown per "
-                     "run below.")
+    lines.append("- **Context:** organization documents were indexed into "
+                 "this session's knowledge base; citations are shown per "
+                 "run below.")
     lines.append("- **Model pipeline:** drivers are recorded per run below "
                  "(LLM or honest fallback).")
     if data.get("exploit_consent"):
@@ -70,12 +61,7 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
     lines.append(_stage_lines(scan, "Findings", "tools"))
     lines.append("")
 
-    lines.append("## 3 · Prioritization (evaluation baseline)"
-                 if evaluation else "## 3 · Prioritization (context-aware)")
-    if evaluation:
-        lines.append("_Context-blind evaluation run: no organizational retrieval, "
-                     "citations, dead-end reasoning or compliance weighting._")
-        lines.append("")
+    lines.append("## 3 · Prioritization (context-aware)")
     pri = _stage_summary(state_obj, 3, "stage3_prioritize.json")
     if pri:
         lines.append(_findings_rank_table(pri))
@@ -129,12 +115,39 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
             for r in rows[:2]:
                 lines.append(f"- *[{ap(kind)}]" f"({ap(r.get('source'))})*: "
                              f"{ap((r.get('text') or '')[:200])}…")
-    elif evaluation:
-        lines.append("_Evaluation mode: no organizational compliance corpus was "
-                     "retrieved._")
     else:
         lines.append("_No compliance retrieval rows were returned._")
     lines.append("")
+
+    check_rows = []
+    for n in (1, 2, 3, 4):
+        runs = stages[n].get("runs") or []
+        check = runs[-1].get("check") if runs else None
+        if check:
+            check_rows.append((n, check))
+    if check_rows:
+        lines.append("## Ground-truth checks (advisory)")
+        lines.append("_Deterministic comparison with `lab/ground_truth.json`. "
+                     "Checks explain the evidence and never approve a stage or "
+                     "change its status._")
+        lines.append("")
+        lines.append("| Stage | Verdict | Required | Matched | Missing | "
+                     "Mismatched | Forbidden | Ground truth |")
+        lines.append("|---|---|---|---|---|---|---|---|")
+        for n, check in check_rows:
+            s = check.get("summary") or {}
+            missing = ", ".join(str(r.get("id")) for r in
+                                (check.get("missing") or [])) or "—"
+            mismatched = ", ".join(str(r.get("id")) for r in
+                                   (check.get("mismatched") or [])) or "—"
+            forbidden = ", ".join(str(r.get("id")) for r in
+                                  (check.get("forbidden") or [])) or "—"
+            lines.append(
+                f"| {n} | `{ap(check.get('status', '?'))}` "
+                f"| {s.get('required', 0)} | {s.get('matched', 0)} "
+                f"| {ap(missing)} | {ap(mismatched)} | {ap(forbidden)} "
+                f"| {ap(check.get('gt_version', '?'))} |")
+        lines.append("")
 
     lines.append("## Operator review trail (human in the loop)")
     for st in data["stages"]:
@@ -147,14 +160,6 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
             lines.append(f"> {ap(run_note)}")
         if st.get("notes"):
             lines.append(f"**Operator notes:** {ap(st['notes'])}")
-        lines.append("")
-
-    if evaluation and str(data.get("writeup") or "").strip():
-        lines.append("## Evaluation writeup reference")
-        lines.append("_Operator-supplied HTB writeup excerpt for manual "
-                     "side-by-side comparison._")
-        lines.append("")
-        lines.append(str(data["writeup"])[:6000])
         lines.append("")
 
     lines.append("## Limitations & honesty statement")
@@ -176,9 +181,6 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
                      "performed.")
     lines.append("- Model-unreachable stages ran the documented deterministic "
                  "tool plan and are labelled `fallback-deterministic`.")
-    if evaluation:
-        lines.append("- Evaluation mode intentionally used no organizational "
-                     "documents; context-aware claims do not apply to this run.")
 
     path = Path(state_obj.dir) / f"report_{data['session_id']}.md"
     path.write_text("\n".join(lines), encoding="utf-8")

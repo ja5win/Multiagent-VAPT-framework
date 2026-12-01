@@ -41,18 +41,30 @@ Approvals and operator notes are persisted and cited in the report.
 |---|---|---|---|
 | `midfield` | `org_knowledge` | preloaded | context-aware |
 | `company` | `org_<session_id>` | upload + analysis complete | context-aware, session-scoped |
-| `evaluation` | none | no documents | disabled (`context_enabled=false`) |
 
 Company upload (`vapt_app/documents.py`) accepts `.txt`, `.md`, `.pdf`, and
 `.docx`; extracts text, classifies metadata with GPT-OSS, writes sidecars, and
 indexes into the session collection. Limits: 80 files, 15 MB each, 80 MB total.
 The API requires explicit consent before excerpts are sent to the configured
-LLM.
+LLM. Legacy sessions with the removed `evaluation` mode remain readable on
+disk but are hidden from the session list.
 
-Evaluation mode has no corpus. Stage 3 uses only the observation graph and the
-CVSS/EPSS baseline. Stage 5 receives persisted evidence and an optional operator
-writeup, but no retrieval tools. The report is labelled as a context-blind HTB
-evaluation and compares confirmed evidence with the reference writeup.
+## Ground-truth checks
+
+`vapt_app/ground_truth.py` loads `lab/ground_truth.json`, resolves a session
+target/vhost to a documented lab profile, and evaluates a stage run against
+required, optional, and forbidden expectations. Matching is deterministic:
+types, ports, paths, CVEs, severities, exploit status, and expected priority
+classes are normalized before comparison. Consent-gated proof expectations are
+skipped without consent and required with it.
+
+`vapt_app/checker.py` persists the result under the evaluated run as
+`run["check"]`, together with the ground-truth version and SHA-256, check time,
+model, and prompt version. GPT-OSS turns the deterministic result into a
+reviewer explanation; model failure degrades only the explanation, never the
+verdict. Checks are advisory and never change stage status or approval.
+`POST /api/sessions/{sid}/stage/{n}/check` exposes this for Midfield stages
+1–4; Report is excluded and unknown targets return `not_available`.
 
 ## Safety controls
 
@@ -141,9 +153,11 @@ DMZ and App interfaces, so segmentation and dead ends are real. See
 
 Stage 5 retrieves remediation, compliance, and asset context, then the
 deterministic renderer writes Markdown and PDF. The report contains stage
-summaries, the context-aware ranking, confirmed/proved exploitation evidence, compliance
-mapping, the operator review trail, and an honesty statement. Model-authored
-narrative is grounded only in persisted evidence and retrieved text.
+summaries, the context-aware ranking, confirmed/proved exploitation evidence,
+compliance mapping, any persisted ground-truth checks (verdict, counts, missing
+and forbidden IDs, GT version), the operator review trail, and an honesty
+statement. Model-authored narrative is grounded only in persisted evidence and
+retrieved text.
 
 Detailed metric definitions live in [metrics.md](../metrics.md); dated evidence
 is in [evaluation_history.md](evaluation_history.md).
