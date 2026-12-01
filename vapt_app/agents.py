@@ -6,9 +6,10 @@ Stage flow, locked to the product spec:
     2 SCANNING     Nuclei, Nikto, testssl/sslyze, NVD API CVE enrichment
     3 PRIORITIZE   No scanning: RAG retrieval (assets/policy/topology),
                    NetworkX observation graph, EPSS, CVSS baseline comparator
-    4 EXPLOIT      Validation-only: Metasploit check, sqlmap
-                   (non-destructive), ffuf, GET-only path confirmation and
-                   benign python PoC probes with redacted evidence capture
+    4 EXPLOIT      Authorized proof-only exploitation after explicit consent:
+                   Metasploit check/search, sqlmap, ffuf, GET-only path
+                   confirmation, benign PoC probes and bounded lab proof actions
+                   with redacted evidence capture
     5 REPORT       RAG retrieval for remediation/compliance text, Markdown +
                    PDF synthesis of everything upstream agents produced
 
@@ -141,7 +142,8 @@ def scan_task(state: dict[str, Any], open_ports: list[int]) -> str:
 
 
 def exploit_task(state: dict[str, Any], targets: list[dict[str, Any]],
-                 endpoints: dict[str, Any]) -> str:
+                 endpoints: dict[str, Any], *, authorized: bool = False,
+                 proof_actions: list[str] | tuple[str, ...] = ()) -> str:
     lines = []
     for f in targets[:8]:
         lines.append(
@@ -168,28 +170,53 @@ def exploit_task(state: dict[str, Any], targets: list[dict[str, Any]],
                      "No form endpoints were confirmed upstream: do not invent "
                      "a path or parameter; use only paths/params present in the "
                      "findings. ")
+    actions = [str(a) for a in proof_actions if a]
+    if authorized and actions:
+        exploitation = (
+            "REAL EXPLOITATION IS AUTHORIZED for this Midfield lab session "
+            "(proof-only, explicit operator consent). Use proof_exploit for the "
+            f"configured actions: {', '.join(actions)}. Also use xss_probe only "
+            "for one stored-XSS canary. Fixed actions only: read one foreign "
+            "record, read a capped internal admin response, prove SQLi admin "
+            "session, or prove forged-JWT role acceptance against a nonexistent "
+            "record. Never dump tables, run a shell, persist, approve/override a "
+            "real record, or use destructive payloads. Capture only the minimum "
+            "redacted evidence needed to prove impact. "
+        )
+    elif authorized:
+        exploitation = (
+            "Proof-only exploitation is authorized, but this target profile has "
+            "no extra proof action beyond bounded validation and the XSS canary. "
+            "Do not invent an exploit or destructive action. "
+        )
+    else:
+        exploitation = (
+            "Real exploitation is NOT authorized for this session. Do not call "
+            "proof_exploit or xss_probe; run verification only and state that "
+            "exploitation proof was not attempted. "
+        )
     return (
-        f"Confirm — non-destructively — the prioritized findings on "
-        f"{_bare_host(state['target'])}:\n"
+        f"Confirm the prioritized findings on "
+        f"{_bare_host(state['target'])} within the documented boundaries:\n"
         + ("\n".join(lines) or "- no prioritized targets persisted")
         + "\n"
         + endpoint_text
-        + "This stage validates findings; it does not exploit them or use any "
-          "discovered secret. For exposed .git, .env, backup, config or "
-          "credential-file findings, call web_path_check with the exact "
-          "discovered paths; never pass paths as an ffuf wordlist and never "
-          "print secret values. web_path_check validates the response and "
-          "redacts secrets before storing evidence. ffuf profiles are closed: "
-          "common, git, admin. HTTPS is automatic for 443/8443/9443. Use benign "
-          "PoC probes and confirmation tools; sqlmap check-mode flags are "
-          "forced by the platform, msf is check-only. Capture redacted "
-          "request/response evidence and say plainly whether each finding was "
-          "CONFIRMED or NOT CONFIRMED. Only confirmed_vuln tool findings are "
-          "CONFIRMED; an HTTP 200 on / is observed-only and does not confirm "
-          "a banner/header finding. Do not claim a WAF or perimeter control was "
-          "bypassed, code execution, credential use or data access that was "
-          "not demonstrated. The platform may use only its documented "
-          "midfield lab seed accounts for the profile probes."
+        + exploitation
+        + "For exposed .git, .env, backup, config or credential-file findings, "
+          "call web_path_check with the exact discovered paths; never pass paths "
+          "as an ffuf wordlist and never print secret values. web_path_check "
+          "validates the response and redacts secrets before storing evidence. "
+          "ffuf profiles are closed: common, git, admin. HTTPS is automatic for "
+          "443/8443/9443. sqlmap check-mode flags are forced by the platform; "
+          "msf is check-only and may search for a matching CVE module. Capture "
+          "redacted request/response evidence and say plainly whether each "
+          "finding was CONFIRMED, PROVED (authorized exploitation) or NOT "
+          "CONFIRMED. Only confirmed_vuln tool findings are CONFIRMED; an HTTP "
+          "200 on / is observed-only and does not confirm a banner/header "
+          "finding. Do not claim a WAF or perimeter control was bypassed, code "
+          "execution, credential use or data access that was not demonstrated. "
+          "The platform may use only its documented midfield lab seed accounts "
+          "for the profile probes."
     )
 
 
@@ -268,6 +295,8 @@ def run_stage(state_obj, n: int, base_url: str, model: str,
         emit=emit,
         timeout=420.0,
         vhost=state_obj.data.get("vhost") or "",
+        mode=_mode(state_obj),
+        exploit_authorized=bool(state_obj.data.get("exploit_consent")),
     )
     runner = StageRunner(ctx, base_url, model)
     try:
@@ -808,7 +837,7 @@ def _narrative_priority(pri: dict[str, Any], retrieval: dict,
 
 
 # --------------------------------------------------------------------------
-# 4 — EXPLOIT / VALIDATE (non-destructive confirmation)
+# 4 — EXPLOIT (verification by default; proof-only with consent)
 
 
 _GIT_ARTIFACT_RE = re.compile(r"^/(?:\.git|_git|git)/(?:HEAD|config|index)$", re.I)
@@ -877,6 +906,11 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
     endpoints = data.get("endpoints") or _endpoints_from_scan(state_obj)
     profile = profile_for(host, port, data.get("vhost") or "",
                           _mode(state_obj))
+    authorized = (bool(data.get("exploit_consent"))
+                  and _mode(state_obj) == "midfield")
+    proof_actions = sorted((profile.get("proof") or {}).keys()) if authorized else []
+    if hasattr(runner, "ctx"):
+        runner.ctx.lab_profile = profile
     if profile.get("login"):
         login_eps = dict(profile["login"])
         login_params = {login_eps.get("user_field", "username"):
@@ -923,10 +957,13 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
         ]
     if profile.get("ssrf"):
         plan.append(("ssrf_probe", {"port": port, **profile["ssrf"]}))
-    if profile.get("xss"):
+    if profile.get("xss") and authorized:
         plan.append(("xss_probe", {"port": port, **profile["xss"]}))
     if profile.get("idor"):
         plan.append(("idor_probe", {"port": port, **profile["idor"]}))
+    if authorized:
+        for action in proof_actions:
+            plan.append(("proof_exploit", {"action": action, "port": port}))
 
     def attempted(name: str):
         return lambda results: any(r.name == name for r in results)
@@ -947,8 +984,14 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
         requirements.append(
             ("validate the observed login endpoint",
              attempted_any(("auth_bypass_probe", "sqli_probe"))))
+    if authorized and proof_actions:
+        requirements.append(
+            ("attempt at least one authorized proof-of-exploitation action",
+             attempted("proof_exploit")))
     summary, results, driver = runner.drive(
-        "EXPLOIT", exploit_task(data, targets, endpoints),
+        "EXPLOIT", exploit_task(data, targets, endpoints,
+                                authorized=authorized,
+                                proof_actions=proof_actions),
         _stage_system_prompt("EXPLOIT", [n for n, _ in plan],
                              company=_company(state_obj), mode=_mode(state_obj)),
         plan, emit,
@@ -957,8 +1000,12 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
         summary = _fallback_summary("EXPLOIT", results, driver=driver)
     confirmed = [f for f in _collect_findings(results)
                  if f.get("type") == "confirmed_vuln"]
-    emit("log", {"line": f"VALIDATE complete ({driver}): "
-                         f"{len(confirmed)} confirmed (non-destructive)"})
+    proved = [f for f in confirmed if f.get("exploit_status") == "proved"]
+    mode_text = ("proof-only exploitation" if authorized
+                 else "verification only — exploitation not authorized")
+    emit("log", {"line": f"EXPLOIT complete ({driver}): "
+                         f"{len(confirmed)} confirmed, {len(proved)} proved "
+                         f"({mode_text})"})
     state_obj.finish_run(4, summary, _collect_findings(results),
                          artifact="stage4_exploit.json", driver=driver)
     return {"tools": [r.to_dict() for r in results], "driver": driver,
@@ -1008,11 +1055,15 @@ def _report_evidence(state_obj) -> str:
                 parts.append(f"path={f['path']}")
             if f.get("param"):
                 parts.append(f"param={f['param']}")
+            if f.get("exploit_status"):
+                parts.append(f"exploit_status={f['exploit_status']}")
+            if f.get("impact"):
+                parts.append(f"impact={str(f['impact'])[:200]}")
             if f.get("evidence"):
                 parts.append(f"evidence={str(f['evidence'])[:300]}")
             lines.append("  - " + "; ".join(parts))
 
-    for n, label in ((3, stage3_label), (4, "Stage 4 validation results")):
+    for n, label in ((3, stage3_label), (4, "Stage 4 exploitation results")):
         try:
             run = state_obj.stage(n)["runs"][-1]
         except (IndexError, KeyError):
@@ -1024,7 +1075,8 @@ def _report_evidence(state_obj) -> str:
             continue
         confirmed = [f for f in rows if f.get("type") == "confirmed_vuln"]
         observed = [f for f in rows if f.get("type") != "confirmed_vuln"]
-        lines.append("Stage 4 confirmed findings (ONLY these are confirmed):")
+        lines.append("Stage 4 confirmed findings (ONLY these are confirmed; "
+                     "exploit_status=proved means evidence of exploitation):")
         digest(confirmed)
         if observed:
             lines.append("Stage 4 non-confirmed observations "

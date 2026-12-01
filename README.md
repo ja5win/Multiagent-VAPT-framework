@@ -6,9 +6,11 @@ enforces scope, records evidence, and requires human approval before each stage
 can advance. Retrieval is local by default: CPU embeddings, ChromaDB, and any
 OpenAI-compatible LLM endpoint.
 
-> Lab and research use only. The pipeline is confirmation-only and does not
-> perform exploitation or exfiltrate data. In the disposable lab it uses
-> documented seed accounts and benign canaries to validate XSS/IDOR/SSRF.
+> Lab and research use only. Verification is the default. Proof-only
+> exploitation is available **only** in the disposable Midfield lab after an
+> explicit per-session operator consent; it never dumps bulk data, opens a
+> shell, persists access, or performs destructive writes. Proof reads are
+> capped and evidence is redacted before storage.
 
 ## Pipeline
 
@@ -17,13 +19,19 @@ OpenAI-compatible LLM endpoint.
 | 1 · RECON | Discover live services and context | nmap, masscan, http_probe, DNS/OSINT |
 | 2 · SCANNING | Collect vulnerability evidence | nuclei, nikto, sslyze, web_audit, NVD |
 | 3 · PRIORITIZE | Rank findings against organizational context | RAG retrieval, graph, EPSS, comparator |
-| 4 · VALIDATE | Confirm findings non-destructively | web_path_check, ffuf, sqlmap/msf check, auth/SSRF/XSS/IDOR probes |
+| 4 · EXPLOIT | Verify by default; proof-only lab exploitation with explicit consent | web_path_check, ffuf, sqlmap/msf check/search, bounded proof_exploit, XSS canary |
 | 5 · REPORT | Produce Markdown and PDF evidence report | RAG remediation/compliance, renderer |
 
-Stage 4 is stored internally as `EXPLOIT` for compatibility but is displayed as
-`VALIDATE`. It confirms that a finding exists; it never runs an exploit chain,
-exfiltrates data, or installs a shell. Lab-profile probes may authenticate with
-documented seed accounts and write unique canaries into disposable lab data.
+Stage 4 is `EXPLOIT`. Without consent it runs verification only. With explicit
+proof-only consent in Midfield mode it may authenticate with documented seed
+accounts, read one foreign seeded record, read a capped internal admin response,
+prove a SQLi admin session, prove forged-JWT role acceptance against a
+nonexistent record, and write one XSS canary. It never dumps data, runs a shell,
+persists access, approves/overrides a real record, or performs an exploit chain.
+Consent can be revoked until Stage 4 starts and is recorded in the report.
+The UI exposes this as a Stage 4 checkbox; the API is
+`POST /api/sessions/{sid}/exploit-consent` with
+`{"consent": true, "acknowledgement": "proof-only"}`.
 Each stage moves through `pending → running → awaiting_review → approved`.
 
 ## Engagement modes
@@ -87,7 +95,12 @@ Expected smoke result: `SMOKE: 22 passed, 0 failed`.
   point (`vapt_app/runner.py::call_tool`).
 - Stage allowlists prevent a model from calling another stage's tools.
 - Dangerous flags are denied in code: sqlmap dump/shell/file options,
-  Metasploit exploit/payload modules, nmap script-argument abuse.
+  Metasploit payload/post/encoder modules and `run`/`exploit` commands (only
+  auxiliary/exploit `check` and read-only search are allowed), and nmap
+  script-argument abuse.
+- Proof exploitation requires per-session consent, Midfield mode, and a
+  documented lab profile; arbitrary URLs, commands, modules, and payloads are
+  not accepted.
 - Secret-bearing responses are redacted before evidence is stored. Reports
   retain key names, never secret values.
 - Missing tools are reported as `skipped`; tool output is never invented.
@@ -99,7 +112,7 @@ Expected smoke result: `SMOKE: 22 passed, 0 failed`.
 
 - Lab smoke test: **22/22** checks across all planted findings, the WAF
   pass/block matrix, and the CoreBank SSRF chain.
-- Test suite: **295 tests** (292 offline + 3 live-lab).
+- Test suite: **304 tests** (offline + live-lab).
 - Strict five-stage run against QuickPay (`10.10.10.10:443`) completed on
   2026-11-19 with `openai/gpt-oss-120b`.
 - Live five-stage verification on 2026-11-30 confirmed QuickPay auth bypass,
@@ -117,7 +130,7 @@ evidence is preserved in [Evaluation history](docs/evaluation_history.md).
 ```text
 vapt_app/          FastAPI app, state machine, stage agents, renderer
 src/               RAG, recon/context agents, evaluation harness
-src/tools/         Recon, scanning, and validation tool wrappers
+src/tools/         Recon, scanning, verification and proof-exploitation wrappers
 lab/               Midfield Capital Docker lab and vulnerability catalog
 data/raw/          Organizational corpus and metadata sidecars
 data/pipeline/     Curated pipeline evidence
@@ -138,8 +151,8 @@ tests/             Offline and live-lab test suites
 ## Known limitations
 
 - Retrieval is dense-only; no reranking or hybrid search.
-- Validation covers a narrow set of web findings; it is not a full exploit
-  framework.
+- Proof exploitation covers a narrow, fixed set of web findings in the bundled
+  lab; it is not a general exploit framework.
 - Company collections are isolated per session but have no authentication or
   retrieval-authorization layer. Run on a trusted host.
 - The lab is intentionally small and must not be treated as a production

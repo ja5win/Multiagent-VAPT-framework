@@ -425,9 +425,28 @@ def test_stage4_plan_includes_discovered_env_and_is_validation_only() -> None:
     plan = runner.args[3]
     first = dict(plan)["web_path_check"]
     assert "/.env" in first["paths"]
+    assert "xss_probe" not in [name for name, _ in plan]
+    assert "proof_exploit" not in [name for name, _ in plan]
     task = runner.args[1]
-    assert "does not exploit" in task
+    assert "Real exploitation is NOT authorized" in task
     assert "redacts secrets" in task
+
+
+class _AuthorizedStage4State(_Stage4State):
+    data = {**_Stage4State.data, "exploit_consent": True}
+
+
+def test_stage4_plan_adds_proof_tools_only_with_consent() -> None:
+    runner = _PlanRunner()
+    agents_mod._stage_exploit(_AuthorizedStage4State(), runner,
+                              lambda *args: None)
+    names = [name for name, _ in runner.args[3]]
+    assert "xss_probe" in names
+    assert "proof_exploit" in names
+    task = runner.args[1]
+    assert "REAL EXPLOITATION IS AUTHORIZED" in task
+    assert "proof-only" in task
+    assert "Never dump tables" in task
 
 
 def test_report_evidence_separates_confirmed_from_observed() -> None:

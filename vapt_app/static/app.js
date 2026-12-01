@@ -3,7 +3,7 @@
 "use strict";
 
 const STAGES = ["RECON", "SCANNING", "PRIORITIZE", "EXPLOIT", "REPORT"];
-const STAGE_LABELS = { EXPLOIT: "VALIDATE" };
+const STAGE_LABELS = {};
 const stageLabel = (name) => STAGE_LABELS[name] || name;
 const API = { base: "" };
 const ACTIVE_KEY = "vapt.activeSession";
@@ -439,7 +439,21 @@ function render() {
 
   const st = state.stages[selected - 1];
   $("stage-name").textContent = `∥ ${stageLabel(st.name)}` +
-    (st.n === 4 ? " · non-destructive validation" : "");
+    (st.n === 4
+      ? (state.exploit_consent
+          ? " · proof-only exploitation authorized"
+          : " · verification only (no exploit consent)")
+      : "");
+  const consentWrap = $("exploit-consent-wrap");
+  if (consentWrap) {
+    const show = st.n === 4 && state.mode === "midfield";
+    consentWrap.style.display = show ? "flex" : "none";
+    const cb = $("exploit-consent");
+    if (cb) {
+      cb.checked = !!state.exploit_consent;
+      cb.disabled = running || st.status === "running" || st.status === "approved";
+    }
+  }
   $("gate-msg").textContent =
     st.status === "approved" ? "stage approved — next stage unblocked"
     : st.status === "awaiting_review" ? "review the results, then approve to unlock the next stage"
@@ -721,6 +735,22 @@ function clearPanels() {
 }
 
 // ---------------------------------------------------------------- run + SSE
+async function toggleExploitConsent() {
+  if (!state || running) return;
+  const checked = !!$("exploit-consent").checked;
+  try {
+    state = await jfetch(`/api/sessions/${state.session_id}/exploit-consent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ consent: checked, acknowledgement: "proof-only" }),
+    });
+    render();
+  } catch (e) {
+    setError(e.message.replace(/^Error: \d+: /, ""));
+    render();
+  }
+}
+
 async function runStage(n) {
   if (!state || running || uploading) return;
   if (state.mode === "company" && !state.kb_ready && n === 1) {
@@ -824,6 +854,7 @@ async function boot() {
   $("s-list").onchange = (e) => loadSession(e.target.value);
   $("approve").onclick = approveStage;
   $("run-stage").onclick = () => runStage(selected);
+  if ($("exploit-consent")) $("exploit-consent").onchange = toggleExploitConsent;
   $("s-mode").onchange = () => {
     if (running || uploading) return;
     syncModeUi();

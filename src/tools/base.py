@@ -179,6 +179,9 @@ class ToolContext:
     emit: Callable[[str, dict[str, Any]], None] | None = None
     timeout: float = DEFAULT_TIMEOUT
     vhost: str = ""             # optional Host header for vhost-routed targets
+    mode: str = ""              # engagement mode (midfield/company/evaluation)
+    exploit_authorized: bool = False   # explicit proof-only consent recorded
+    lab_profile: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.vhost = normalize_vhost(self.vhost)

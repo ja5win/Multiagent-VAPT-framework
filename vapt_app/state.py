@@ -82,6 +82,9 @@ def new_state(target: str, scope_hosts: list[str] | None = None,
         "analysis": {"status": "not_required" if mode != MODE_COMPANY else "idle"},
         "documents": [],
         "consent": False,
+        "exploit_consent": False,
+        "exploit_consent_utc": None,
+        "exploit_policy": "proof-only",
         "writeup": "",
     }
 
@@ -112,6 +115,9 @@ class PipelineState:
             "analysis": {"status": "not_required"},
             "documents": [],
             "consent": False,
+            "exploit_consent": False,
+            "exploit_consent_utc": None,
+            "exploit_policy": "proof-only",
             "writeup": "",
         }
         for key, value in defaults.items():

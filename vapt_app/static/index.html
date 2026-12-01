@@ -105,6 +105,14 @@
       <h2>operator review</h2>
       <div id="summary" class="summary dim">run a stage to populate the review panel.</div>
       <textarea id="gatenotes" placeholder="approval notes (saved with the gate decision)"></textarea>
+      <label id="exploit-consent-wrap" class="consent" style="display:none">
+        <input id="exploit-consent" type="checkbox">
+        I authorize proof-only exploitation of this disposable lab: bounded
+        SQLi admin-session proof, foreign-record IDOR reads, an SSRF admin read,
+        forged-JWT role acceptance against a nonexistent record, and one XSS
+        canary. No dumps, shells, persistence, destructive writes or real
+        admin actions.
+      </label>
       <button id="run-stage" class="btn" type="button">RUN SELECTED STAGE</button>
       <button id="approve" class="btn approve" type="button">APPROVE → NEXT STAGE</button>
       <span id="gate-msg" class="dim"></span>
@@ -114,8 +122,8 @@
 
 <footer>
   <span class="dim">human-in-the-loop enforced server-side · tools skip-if-missing ·
-  stage 4 is non-destructive validation · scope guardrail active · no findings are ever fabricated</span>
+  stage 4 is verification-only unless proof consent is recorded · scope guardrail active</span>
 </footer>
-<script src="/app.js?v=20261130a"></script>
+<script src="/app.js?v=20261130b"></script>
 </body>
 </html>

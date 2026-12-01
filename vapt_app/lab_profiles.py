@@ -32,6 +32,18 @@ _QUICKPAY = {
         "password": "alicepw", "username2": "carol",
         "password2": "carolpw",
     },
+    "proof": {
+        "sqli_admin_session": {
+            "path": "/login.php", "user_field": "username",
+            "pass_field": "password", "dashboard_path": "/dashboard.php",
+            "admin_path": "/admin.php", "success_markers": ["Ops console"],
+        },
+        "idor_foreign_record": {
+            "resource_id": 4, "resource_path": "/history.php?id={id}",
+            "login_path": "/login.php", "username": "alice",
+            "password": "alicepw",
+        },
+    },
 }
 
 _NEOLEND = {
@@ -59,6 +71,18 @@ _NEOLEND = {
         "username": "alice", "password": "neolend-alice-2026",
         "username2": "bob", "password2": "neolend-bob-2026",
     },
+    "proof": {
+        "idor_foreign_record": {
+            "resource_id": 1002, "resource_path": "/api/loan-application/{id}",
+            "login_path": "/api/login", "login_json": True,
+            "username": "alice", "password": "neolend-alice-2026",
+        },
+        "jwt_admin_probe": {
+            "env_path": "/.env", "secret_key": "JWT_SECRET",
+            "approve_path": "/api/loan-application/999999/approve",
+            "nonexistent_id": 999999,
+        },
+    },
 }
 
 _COREBANK = {
@@ -73,6 +97,14 @@ _COREBANK = {
         "expected_markers": ["corebank-admin"],
         "login_path": "/api/login", "login_json": True,
         "username": "dave", "password": "corebank-dave-2026",
+    },
+    "proof": {
+        "ssrf_admin_read": {
+            "internal_url": "https://10.10.30.20:9443/internal/admin/transactions",
+            "control_url": "http://example.invalid/mf-ssrf-control",
+            "expected_markers": ["T-1001", "T-1007"],
+            "max_rows": 3,
+        },
     },
 }
 

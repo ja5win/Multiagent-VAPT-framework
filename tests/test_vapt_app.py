@@ -183,6 +183,16 @@ def test_ffuf_profiles_are_closed_and_bundled() -> None:
         _ffuf_wordlist("../../etc/passwd")
 
 
+def test_proof_and_msf_search_schemas_are_registered() -> None:
+    assert EXPLOIT_SCHEMAS["proof_exploit"]["parameters"]["properties"][
+        "action"]["enum"] == [
+            "sqli_admin_session", "idor_foreign_record",
+            "ssrf_admin_read", "jwt_admin_probe"]
+    assert EXPLOIT_SCHEMAS["msf_search"]["parameters"]["required"] == ["query"]
+    from org_rag_phase1.src.tools.registry import STAGE_TOOLS
+    assert {"proof_exploit", "msf_search", "msf_check"} <= set(STAGE_TOOLS["EXPLOIT"])
+
+
 def test_scan_registry_binds_nvd_enrich() -> None:
     from org_rag_phase1.src.tools.registry import ALL_SCHEMAS, ALL_TOOLS
     assert "nvd_enrich" in ALL_TOOLS

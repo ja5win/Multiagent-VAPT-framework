@@ -168,7 +168,9 @@ def _compact_for_llm(result: ToolResult) -> dict[str, Any]:
             "technologies", "evidence", "issue", "path", "param", "signature",
             "source", "source_file", "source_type", "adjusted_priority",
             "context_risk", "sla_days", "dead_end", "citations",
-            "business_impact", "epss", "url", "module", "parameters")}
+            "business_impact", "epss", "url", "module", "parameters",
+            "exploit_status", "proof", "impact", "resource_id", "record_owner",
+            "encoding", "records_seen", "admin_path", "nonexistent_id")}
         for k, v in row.items():
             row[k] = str(v)[:200]
         findings.append(row)

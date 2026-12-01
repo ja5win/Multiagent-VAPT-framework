@@ -1,7 +1,7 @@
 """Report Agent (5) synthesis: Markdown + PDF.
 
 The report is a straight synthesis of the upstream artifacts — recon tools,
-scan findings, the prioritization comparisons, validation confirmations and
+scan findings, the prioritization comparisons, verification/exploitation evidence and
 the operator's own review notes — plus the remediation/compliance text served
 from the shared RAG. No security tooling runs here. PDF via reportlab."""
 
@@ -50,6 +50,15 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
                      "run below.")
     lines.append("- **Model pipeline:** drivers are recorded per run below "
                  "(LLM or honest fallback).")
+    if data.get("exploit_consent"):
+        lines.append("- **Stage 4 authorization:** explicit proof-only "
+                     "exploitation consent recorded"
+                     + (f" at `{ap(data.get('exploit_consent_utc'))}`"
+                        if data.get("exploit_consent_utc") else "")
+                     + ".")
+    else:
+        lines.append("- **Stage 4 authorization:** verification only — no "
+                     "exploitation consent was recorded.")
     lines.append("")
 
     lines.append("## 1 · Recon")
@@ -74,14 +83,16 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
         lines.append("_prioritize stage not run._")
     lines.append("")
 
-    lines.append("## 4 · Validation evidence (non-destructive)")
+    lines.append("## 4 · Exploitation evidence (authorized, proof-only)"
+                 if data.get("exploit_consent") else
+                 "## 4 · Validation evidence (verification only)")
     exp = _stage_summary(state_obj, 4, "stage4_exploit.json")
-    lines.append(_stage_lines(exp, "Confirmed findings", "tools"))
+    lines.append(_stage_lines(exp, "Confirmed / proved findings", "tools"))
     hits = _confirmed_finding_rows(exp)
     observed = _observed_finding_rows(state_obj, hits)
     if observed:
         lines.append("### Observed findings (not Stage-4 confirmed)")
-        lines.append("_Detected during discovery or validation and shown for "
+        lines.append("_Detected during discovery or verification and shown for "
                      "operator review; these are not promoted to Stage-4 "
                      "confirmation._")
         lines.append("")
@@ -149,11 +160,20 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
     lines.append("## Limitations & honesty statement")
     lines.append("- Tools not installed were **skipped**, never simulated — "
                  "as listed per stage above.")
-    lines.append("- Stage 4 is validation-only, not exploitation: msf check / "
-                 "sqlmap --batch --level=1 --risk=1 / GET path confirmation / "
-                 "benign python PoCs. Midfield lab profiles may authenticate "
-                 "with documented seed accounts and write unique XSS canaries; "
-                 "no data exfiltration, exploit chain or shell was performed.")
+    if data.get("exploit_consent"):
+        lines.append("- Stage 4 ran **proof-only exploitation** after explicit "
+                     "operator consent in the disposable Midfield lab: bounded "
+                     "SQLi admin-session proof, foreign-record IDOR reads, an "
+                     "SSRF admin read, forged-JWT role acceptance against a "
+                     "nonexistent record, and at most one stored-XSS canary. "
+                     "No database dump, OS shell, persistence, destructive write, "
+                     "admin approval/override, or exploit chain was performed.")
+    else:
+        lines.append("- Stage 4 was **verification-only**: no proof exploitation "
+                     "was authorized or attempted. Validation used msf check, "
+                     "sqlmap --batch --level=1 --risk=1, GET path confirmation "
+                     "and bounded python probes; no exploit chain or shell was "
+                     "performed.")
     lines.append("- Model-unreachable stages ran the documented deterministic "
                  "tool plan and are labelled `fallback-deterministic`.")
     if evaluation:
@@ -324,9 +344,14 @@ def _finding_section(h: dict[str, Any], kb: dict[str, list[dict[str, Any]]]) -> 
             ("Finding", ["Fix per vendor guidance and internal policy."]))
     evidence = str(h.get("evidence", ""))[:300]
     compliance_src = (kb.get("compliance") or [{}])[0].get("source", "policy docs")
+    status = h.get("exploit_status")
+    status_line = (f"- **Exploitation status:** `{html.escape(str(status))}`"
+                   + (f" — {html.escape(str(h.get('impact')))}"
+                      if h.get("impact") else "") + "\n") if status else ""
     return (
         f"### {html.escape(str(h.get('title') or base[0]))} — {html.escape(source)}\n"
         f"- **Evidence:** {html.escape(evidence)}\n"
+        + status_line +
         f"- **Remediation:**\n" +
         "".join("  1. **" + html.escape(step) + "**\n"
                 for step in base[1]) +

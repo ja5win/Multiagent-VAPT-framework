@@ -12,12 +12,16 @@ Phase-2 evaluation agents used by the research harness.
 | 1 | RECON | nmap, masscan, `http_probe` (TLS/header audit), `dns_probe`, amass, subfinder, theHarvester, Shodan |
 | 2 | SCANNING | nuclei, nikto, sslyze, pure-python `web_audit`, NVD 2.0 enrichment |
 | 3 | PRIORITIZE | RAG asset/policy/topology retrieval, observation graph, EPSS, deterministic context-risk comparator |
-| 4 | VALIDATE | Metasploit `check`, sqlmap at level 1/risk 1, ffuf closed profiles, GET-only `web_path_check`, benign PoCs |
+| 4 | EXPLOIT | Metasploit `check`/search, sqlmap at level 1/risk 1, ffuf closed profiles, GET-only `web_path_check`, benign probes, consent-gated `proof_exploit` |
 | 5 | REPORT | RAG remediation/compliance/asset retrieval, deterministic Markdown + PDF renderer |
 
-Stage 4 is `EXPLOIT` internally for state/API compatibility, but is shown as
-`VALIDATE` and is confirmation-only. It does not use discovered credentials,
-deliver payloads, or access data.
+Stage 4 is `EXPLOIT`. It is verification-only unless the operator records
+explicit proof-only consent for the disposable Midfield lab. Authorized proofs
+are fixed by the lab profile: one foreign-record IDOR read, a capped internal
+admin response via SSRF, a SQLi admin session, forged-JWT role acceptance
+against a nonexistent record, and at most one XSS canary. It never dumps data,
+delivers a reverse shell, persists access, approves/overrides a real record, or
+runs an arbitrary exploit chain.
 
 ### Gate and state machine
 
@@ -56,7 +60,11 @@ evaluation and compares confirmed evidence with the reference writeup.
   (`vapt_app/runner.py::call_tool`); only RFC1918/lab targets are accepted.
 - Each stage has a fixed tool allowlist.
 - Denylisted flags: nmap script arguments/datadir, sqlmap dump/OS-shell/file
-  options, Metasploit exploit/payload modules.
+  options, Metasploit payload/post/encoder modules and `run`/`exploit` commands;
+  only auxiliary/exploit `check` and read-only search are accepted.
+- `proof_exploit` and `xss_probe` require explicit per-session consent, Midfield
+  mode, and a documented profile; arbitrary targets, commands, modules, and
+  payloads are rejected.
 - Secret-bearing response bodies are redacted before storage; reports retain
   key names only.
 - Missing tools are `skipped`; output is never simulated.
@@ -133,7 +141,7 @@ DMZ and App interfaces, so segmentation and dead ends are real. See
 
 Stage 5 retrieves remediation, compliance, and asset context, then the
 deterministic renderer writes Markdown and PDF. The report contains stage
-summaries, the context-aware ranking, confirmed validation evidence, compliance
+summaries, the context-aware ranking, confirmed/proved exploitation evidence, compliance
 mapping, the operator review trail, and an honesty statement. Model-authored
 narrative is grounded only in persisted evidence and retrieved text.
 

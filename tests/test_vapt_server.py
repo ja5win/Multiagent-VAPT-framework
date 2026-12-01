@@ -128,6 +128,36 @@ def test_company_session_requires_documents_before_stage_one(tmp_path, monkeypat
     assert client.get(f"/api/sessions/{sid}/stage/1/run").status_code == 409
 
 
+def test_exploit_consent_is_opt_in_and_midfield_only(tmp_path, monkeypatch) -> None:
+    sid = _new_mode_session(tmp_path, monkeypatch, "midfield")
+    data = client.get(f"/api/sessions/{sid}").json()
+    assert data["exploit_consent"] is False
+
+    missing_ack = client.post(f"/api/sessions/{sid}/exploit-consent",
+                              json={"consent": True, "acknowledgement": ""})
+    assert missing_ack.status_code == 400
+
+    granted = client.post(f"/api/sessions/{sid}/exploit-consent",
+                          json={"consent": True,
+                                "acknowledgement": "proof-only"})
+    assert granted.status_code == 200, granted.text
+    data = granted.json()
+    assert data["exploit_consent"] is True
+    assert data["exploit_policy"] == "proof-only"
+    assert data["exploit_consent_utc"]
+
+    revoked = client.post(f"/api/sessions/{sid}/exploit-consent",
+                          json={"consent": False, "acknowledgement": ""})
+    assert revoked.status_code == 200
+    assert revoked.json()["exploit_consent"] is False
+
+    company = _new_mode_session(tmp_path, monkeypatch, "company", "Acme Bank")
+    refused = client.post(f"/api/sessions/{company}/exploit-consent",
+                          json={"consent": True,
+                                "acknowledgement": "proof-only"})
+    assert refused.status_code == 409
+
+
 def test_upload_requires_consent_and_company_mode(tmp_path, monkeypatch) -> None:
     sid = _new_mode_session(tmp_path, monkeypatch, "company", "Acme Bank")
     r = client.post(f"/api/sessions/{sid}/documents",

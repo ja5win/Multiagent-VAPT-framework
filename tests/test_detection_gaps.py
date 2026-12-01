@@ -29,6 +29,9 @@ from org_rag_phase1.src.tools import exploit_tools, recon_tools, scan_tools
 from org_rag_phase1.src.tools.exploit_tools import (
     auth_bypass_probe,
     idor_probe,
+    msf_check,
+    msf_search,
+    proof_exploit,
     ssrf_probe,
     web_path_check,
     xss_probe,
@@ -69,9 +72,14 @@ def _serve(handler):
         thread.join(timeout=5)
 
 
-def _ctx(port: int, vhost: str = "") -> ToolContext:
+def _ctx(port: int, vhost: str = "", *, authorized: bool = False) -> ToolContext:
     return ToolContext(target="127.0.0.1", allow_hosts=("127.0.0.1",),
-                       timeout=10, vhost=vhost)
+                       timeout=10, vhost=vhost,
+                       mode="midfield" if authorized else "",
+                       exploit_authorized=authorized,
+                       lab_profile=(profile_for("10.10.10.10", 443, "",
+                                                "midfield")
+                                    if authorized else {}))
 
 
 # --------------------------------------------------------------------------
@@ -318,6 +326,90 @@ def _json_login_handler():
     return Handler
 
 
+def test_proof_exploit_idor_and_jwt_success_paths() -> None:
+    class Handler(_Quiet):
+        posts = 0
+
+        def do_GET(self) -> None:
+            if self.path == "/.env":
+                _send(self, 200, "JWT_SECRET=test-secret\nDB_PASS=test-db\n")
+            elif self.path == "/api/loan-application/1002":
+                _send(self, 200, json.dumps({
+                    "id": 1002, "applicant": "bob",
+                    "amount": 500000, "status": "approved"}))
+            elif self.path == "/api/loan-application/999999":
+                _send(self, 404, '{"error":"application not found"}')
+            else:
+                _send(self, 404, "no")
+
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length).decode()
+            if self.path == "/api/login":
+                _send(self, 200, json.dumps({"token": "tok-test"}),
+                      {"Content-Type": "application/json"})
+            elif self.path == "/api/loan-application/999999/approve":
+                Handler.posts += 1
+                assert "test-secret" not in body
+                _send(self, 404, '{"error":"application not found"}')
+            else:
+                _send(self, 404, "no")
+
+    profile = {
+        "idor": {
+            "resource_path": "/api/loan-application/{id}",
+            "login_path": "/api/login", "login_json": True,
+            "username": "alice", "password": "alicepw",
+        },
+        "proof": {
+            "idor_foreign_record": {
+                "resource_id": 1002,
+                "resource_path": "/api/loan-application/{id}",
+                "login_path": "/api/login", "login_json": True,
+                "username": "alice", "password": "alicepw",
+            },
+            "jwt_admin_probe": {
+                "env_path": "/.env", "secret_key": "JWT_SECRET",
+                "approve_path": "/api/loan-application/999999/approve",
+                "nonexistent_id": 999999,
+            },
+        },
+    }
+    with _serve(Handler) as server:
+        ctx = ToolContext(target="127.0.0.1", allow_hosts=("127.0.0.1",),
+                          mode="midfield", exploit_authorized=True,
+                          lab_profile=profile, timeout=10)
+        idor = proof_exploit(ctx, action="idor_foreign_record",
+                             port=server.server_port)
+        assert idor.status == "ok"
+        assert idor.findings[0]["exploit_status"] == "proved"
+        assert idor.findings[0]["record_owner"] == "bob"
+
+        jwt = proof_exploit(ctx, action="jwt_admin_probe",
+                            port=server.server_port)
+        assert jwt.status == "ok"
+        assert jwt.findings[0]["exploit_status"] == "proved"
+        assert Handler.posts == 1
+        assert "test-secret" not in str(jwt.meta)
+        assert "[REDACTED]" in str(jwt.meta)
+
+
+def test_report_uses_exploitation_heading_and_status_when_consented(tmp_path: Path) -> None:
+    state = _report_state(tmp_path)
+    state.data["exploit_consent"] = True
+    state.data["exploit_consent_utc"] = "2026-11-30T00:00:00Z"
+    state.data["stages"][3]["runs"][-1]["findings"].append({
+        "type": "confirmed_vuln", "source": "proof_exploit",
+        "exploit_status": "proved", "proof": "idor_foreign_record",
+        "title": "IDOR exposes another account's record",
+        "evidence": "seeded record read", "impact": "cross-account read",
+    })
+    text = render_markdown(state, {}).read_text()
+    assert "Exploitation evidence (authorized, proof-only)" in text
+    assert "proof-only exploitation" in text
+    assert "**Exploitation status:** `proved`" in text
+
+
 def test_ssrf_probe_confirms_internal_marker_and_base64() -> None:
     internal = "https://10.10.30.20:9443/internal/admin/healthz"
     encoded = base64.b64encode(internal.encode()).decode()
@@ -384,7 +476,8 @@ def test_xss_probe_confirms_raw_render_and_rejects_escaped() -> None:
                 _send(self, 404, "no")
 
     with _serve(RawHandler) as server:
-        result = xss_probe(_ctx(server.server_port), port=server.server_port,
+        result = xss_probe(_ctx(server.server_port, authorized=True),
+                           port=server.server_port,
                            login_path="/login.php", username="alice",
                            password="alicepw",
                            path="/transfer.php",
@@ -400,7 +493,8 @@ def test_xss_probe_confirms_raw_render_and_rejects_escaped() -> None:
             _send(self, 200, f"<p>Note: {html.escape(RawHandler.note)}</p>")
 
     with _serve(EscapedHandler) as server:
-        result = xss_probe(_ctx(server.server_port), port=server.server_port,
+        result = xss_probe(_ctx(server.server_port, authorized=True),
+                           port=server.server_port,
                            login_path="/login.php", username="alice",
                            password="alicepw",
                            path="/transfer.php",
@@ -408,6 +502,50 @@ def test_xss_probe_confirms_raw_render_and_rejects_escaped() -> None:
                            render_path="/receipt.php?tx={id}", id_regex=r"tx=(\d+)")
     assert not [f for f in result.findings
                 if f.get("type") == "confirmed_vuln"]
+
+
+def test_xss_probe_requires_explicit_proof_consent() -> None:
+    result = xss_probe(_ctx(9), port=9, path="/transfer.php",
+                       fields={"note": "mf-xss-canary"})
+    assert result.status == "error"
+    assert "BLOCKED" in result.summary
+    assert "consent" in result.summary.lower()
+
+
+def test_xss_probe_requires_a_configured_lab_profile() -> None:
+    ctx = ToolContext(target="127.0.0.1", allow_hosts=("127.0.0.1",),
+                      mode="midfield", exploit_authorized=True)
+    result = xss_probe(ctx, port=9, path="/transfer.php",
+                       fields={"note": "mf-xss-canary"})
+    assert result.status == "error"
+    assert "not configured" in result.summary
+
+
+def test_proof_exploit_requires_consent_and_known_profile() -> None:
+    no_consent = ToolContext(target="127.0.0.1", allow_hosts=("127.0.0.1",))
+    blocked = proof_exploit(no_consent, action="sqli_admin_session", port=9)
+    assert blocked.status == "error"
+    assert "not authorized" in blocked.summary
+
+    cb_profile = profile_for("10.10.20.20", 8443, "", "midfield")
+    ctx = ToolContext(target="10.10.20.20", allow_hosts=("10.10.20.20",),
+                      mode="midfield", exploit_authorized=True,
+                      lab_profile=cb_profile)
+    unavailable = proof_exploit(ctx, action="sqli_admin_session", port=8443)
+    assert unavailable.status == "error"
+    assert "not configured" in unavailable.summary
+
+
+def test_msf_check_and_search_reject_unsafe_input_before_execution() -> None:
+    ctx = _ctx(9)
+    payload = msf_check(ctx, "payload/linux/x64/meterpreter/reverse_tcp")
+    assert payload.status == "error"
+    assert "only auxiliary" in payload.summary
+    injection = msf_check(ctx, "auxiliary/scanner/http/x; whoami")
+    assert injection.status == "error"
+    bad_search = msf_search(ctx, "http; whoami")
+    assert bad_search.status == "error"
+    assert "BLOCKED" in bad_search.summary
 
 
 def test_idor_probe_confirms_identical_cross_account_body() -> None:
@@ -482,7 +620,7 @@ def test_stage4_plan_uses_lab_profile_tools() -> None:
         data = {
             "target": "10.10.10.10:443", "scope_hosts": [],
             "mode": "midfield", "company": "", "kb_collection": None,
-            "context_enabled": True, "vhost": "",
+            "context_enabled": True, "vhost": "", "exploit_consent": True,
         }
 
         def stage(self, n: int) -> dict[str, Any]:
@@ -503,7 +641,9 @@ def test_stage4_plan_uses_lab_profile_tools() -> None:
     runner = Runner()
     agents_mod._stage_exploit(State(), runner, lambda *args: None)
     names = [name for name, _ in runner.args[3]]
-    assert {"auth_bypass_probe", "sqli_probe", "xss_probe", "idor_probe"} <= set(names)
+    assert {"auth_bypass_probe", "sqli_probe", "xss_probe", "idor_probe",
+            "proof_exploit"} <= set(names)
+    assert "REAL EXPLOITATION IS AUTHORIZED" in runner.args[1]
 
 
 def test_primary_port_prefers_explicit_target_then_tls(tmp_path: Path) -> None:

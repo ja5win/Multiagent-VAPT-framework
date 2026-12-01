@@ -10,6 +10,7 @@ Endpoints (all JSON unless noted):
   POST /api/sessions/{sid}/stage/{n}/notes     — operator notes
   GET  /api/sessions/{sid}/stage/{n}/run       — text/event-stream live run
   GET  /api/sessions/{sid}/files/{name}        — artifact (md/pdf/json)
+  POST /api/sessions/{sid}/exploit-consent      — explicit proof-only exploitation consent
   POST /api/sessions/{sid}/documents            — company-mode upload + consent
   POST /api/sessions/{sid}/analyse              — background document analysis
   GET  /api/sessions/{sid}/analysis             — analysis progress/result
@@ -27,6 +28,7 @@ import logging
 import queue
 import socket
 import threading
+import time
 from pathlib import Path
 
 import requests
@@ -84,6 +86,11 @@ class SessionIn(BaseModel):
 class NotesIn(BaseModel):
     note: str = ""
     notes: str = ""
+
+
+class ExploitConsentIn(BaseModel):
+    consent: bool = False
+    acknowledgement: str = ""
 
 
 class WriteupIn(BaseModel):
@@ -167,6 +174,31 @@ def list_sessions() -> list[dict]:
 @app.get("/api/sessions/{sid}")
 def get_session(sid: str) -> dict:
     return _session(sid).public_view()
+
+
+@app.post("/api/sessions/{sid}/exploit-consent")
+def set_exploit_consent(sid: str, body: ExploitConsentIn) -> dict:
+    """Record the operator's explicit authorization for proof-only exploitation.
+
+    Only the disposable Midfield lab is eligible. The flag is revocable until
+    Stage 4 starts, and it never widens the target scope or permits destructive
+    actions. Without it Stage 4 runs verification-only.
+    """
+    state = _session(sid)
+    if state.data.get("mode") != MODE_MIDFIELD:
+        raise HTTPException(409, "proof exploitation is only available in "
+                                 "midfield lab mode")
+    if _running(sid):
+        raise HTTPException(409, "a stage is currently running in this session")
+    if body.consent and body.acknowledgement.strip() != "proof-only":
+        raise HTTPException(400, "consent must acknowledge the proof-only policy")
+    state.data["exploit_consent"] = bool(body.consent)
+    state.data["exploit_consent_utc"] = (
+        time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        if body.consent else None)
+    state.data["exploit_policy"] = "proof-only"
+    state.save()
+    return state.public_view()
 
 
 @app.post("/api/sessions/{sid}/documents")
