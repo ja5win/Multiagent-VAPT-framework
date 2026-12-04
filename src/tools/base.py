@@ -56,6 +56,40 @@ def normalize_vhost(value: str | None) -> str:
 
 
 # --------------------------------------------------------------------------
+# Evidence redaction
+
+
+_SECRET_LINE_RE = re.compile(
+    r"(?im)^(\s*(?:[A-Z0-9_]*(?:SECRET|PASSWORD|PASSWD|PASS|TOKEN|API[_-]?KEY|"
+    r"PRIVATE[_-]?KEY)[A-Z0-9_]*)\s*[:=]\s*).*$")
+_SECRET_QUERY_RE = re.compile(
+    r"(?i)((?:password|passwd|pass|token|secret|api[_-]?key)=)[^&\s]+")
+
+
+def _redact_text(value: Any) -> str:
+    text = str(value or "")
+    text = _SECRET_LINE_RE.sub(lambda m: m.group(1) + "[REDACTED]", text)
+    return _SECRET_QUERY_RE.sub(lambda m: m.group(1) + "[REDACTED]", text)
+
+
+def _redact_obj(value: Any) -> Any:
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            if re.search(r"(?i)(password|passwd|pass|secret|token|api[_-]?key|"
+                         r"private[_-]?key)", str(key)):
+                out[key] = "[REDACTED]"
+            else:
+                out[key] = _redact_obj(item)
+        return out
+    if isinstance(value, list):
+        return [_redact_obj(item) for item in value]
+    if isinstance(value, str):
+        return _redact_text(value)
+    return value
+
+
+# --------------------------------------------------------------------------
 # Result object
 
 
@@ -75,6 +109,7 @@ class ToolResult:
     findings: list[dict[str, Any]] = field(default_factory=list)
     provenance: str = "binary"     # binary | python-analyzer
     meta: dict[str, Any] = field(default_factory=dict)
+    evidence_id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -90,6 +125,34 @@ class ToolResult:
             "findings": self.findings,
             "provenance": self.provenance,
             "meta": self.meta,
+            "evidence_id": self.evidence_id,
+        }
+
+    def to_evidence(self, args: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Return the reviewable, secret-redacted record for this execution.
+
+        Raw captures are kept by the probe tools in ``meta["captures"]``.  The
+        LLM only ever receives the compact summary; this record is for the
+        deterministic evidence checker and the human reviewer.
+        """
+        captures = []
+        for cap in (self.meta.get("captures") or []):
+            if isinstance(cap, dict):
+                captures.append(_redact_obj(cap))
+        return {
+            "evidence_id": self.evidence_id,
+            "tool": self.name,
+            "command": _redact_text(self.command)[:1000],
+            "args": _redact_obj(args or {}),
+            "status": self.status,
+            "started_utc": self.started_utc,
+            "duration_s": round(self.duration_s, 3),
+            "exit_code": self.exit_code,
+            "provenance": self.provenance,
+            "captures": captures,
+            "stdout_tail": _redact_text(self.stdout[-4000:]),
+            "stderr_tail": _redact_text(self.stderr[-2000:]),
+            "findings_count": len(self.findings),
         }
 
 

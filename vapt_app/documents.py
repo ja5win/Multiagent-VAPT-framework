@@ -141,6 +141,18 @@ def _canon_compliance(value: Any) -> str:
     return ",".join(out) if out else "none"
 
 
+def _compliance_mentions(text: str) -> str:
+    low = str(text or "").lower()
+    out: list[str] = []
+    for alias, canon in _COMPLIANCE_ALIASES.items():
+        if canon == "none":
+            continue
+        pattern = rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])"
+        if re.search(pattern, low) and canon not in out:
+            out.append(canon)
+    return ",".join(out) if out else "none"
+
+
 def safe_filename(name: str) -> str:
     base = Path(str(name or "")).name.strip()
     base = re.sub(r"[\x00-\x1f\x7f]+", "_", base)
@@ -196,26 +208,45 @@ def _first_lines(text: str, limit: int = 240) -> str:
     return " ".join(lines[:3])[:limit]
 
 
+def _filename_source_type(filename: str) -> str:
+    name = Path(filename).stem.lower()
+    if any(k in name for k in ("prior", "finding", "review", "intel")):
+        return "intel"
+    if any(k in name for k in ("policy", "compliance", "standard", "roe",
+                               "authorization")):
+        return "policy"
+    if (any(k in name for k in ("asset", "inventory", "cmdb", "infra",
+                                "application"))
+            or name.startswith("app_") or "_app_" in name):
+        return "asset"
+    if any(k in name for k in ("topology", "network", "diagram")):
+        return "topology"
+    return ""
+
+
 def heuristic_metadata(filename: str, text: str) -> dict[str, Any]:
     low = f"{filename} {text[:6000]}".lower()
-    if any(k in low for k in ("topology", "network diagram", "subnet", "vlan",
-                              "firewall", "dmz", "segment", "reachability",
-                              "cloud architecture", "disaster recovery")):
-        source_type = "topology"
-    elif any(k in low for k in ("prior finding", "previous vapt", "pentest report",
-                                "audit report", "vulnerability report",
-                                "remediation playbook")):
-        source_type = "intel"
-    elif any(k in low for k in ("policy", "compliance", "standard", "procedure",
-                                "rule of engagement", "roe", "authorization",
-                                "acceptable use", "edr")):
-        source_type = "policy"
-    elif any(k in low for k in ("asset", "inventory", "cmdb", "application",
-                                "service catalog", "tech stack", "ci/cd",
-                                "pipeline")):
-        source_type = "asset"
-    else:
-        source_type = "intel"
+    source_type = _filename_source_type(filename)
+    if not source_type:
+        if any(k in low for k in ("prior finding", "previous vapt",
+                                  "previous internal security", "pentest report",
+                                  "audit report", "vulnerability report",
+                                  "remediation playbook", "risk register")):
+            source_type = "intel"
+        elif any(k in low for k in ("policy", "compliance", "standard", "procedure",
+                                    "rule of engagement", "roe", "authorization",
+                                    "acceptable use", "edr")):
+            source_type = "policy"
+        elif any(k in low for k in ("asset", "inventory", "cmdb", "application",
+                                    "service catalog", "tech stack", "ci/cd",
+                                    "pipeline")):
+            source_type = "asset"
+        elif any(k in low for k in ("topology", "network diagram", "subnet", "vlan",
+                                    "firewall", "dmz", "segment", "reachability",
+                                    "cloud architecture", "disaster recovery")):
+            source_type = "topology"
+        else:
+            source_type = "intel"
 
     if any(k in low for k in ("payment", "bank", "loan", "finance", "transaction",
                               "customer", "card", "wallet")):
@@ -235,7 +266,7 @@ def heuristic_metadata(filename: str, text: str) -> dict[str, Any]:
     elif any(k in low for k in ("test", "dev", "staging", "sandbox")):
         criticality = "low"
 
-    compliance = _canon_compliance(text[:12000])
+    compliance = _compliance_mentions(text[:12000])
     authority = "mandatory" if source_type in ("policy", "scope") else "advisory"
     return {
         "source_type": source_type,

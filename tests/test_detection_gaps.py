@@ -212,6 +212,7 @@ def test_web_audit_discovers_js_fetch_login_and_params(tmp_path: Path) -> None:
     login = next(f for f in endpoints if f.get("path") == "/api/login")
     assert login["method"] == "POST"
     assert {"username", "password"} <= set(login["params"])
+    assert any(c.get("label") == "/" for c in result.meta.get("captures") or [])
 
     class _State:
         def stage(self, n: int) -> dict[str, Any]:
@@ -604,15 +605,16 @@ def test_citations_are_selected_per_finding() -> None:
     assert headers != tls
 
 
-def test_lab_profile_schedules_ssrf_xss_and_idor_for_midfield_only() -> None:
-    qp = profile_for("10.10.10.10", 443, "", "midfield")
-    assert qp["xss"]["path"] == "/transfer.php"
-    assert qp["idor"]["resource_path"] == "/history.php?id={id}"
-    cb = profile_for("10.10.20.20", 8443, "", "midfield")
-    assert cb["ssrf"]["path"] == "/api/fx-rate"
-    nl = profile_for("10.10.20.10", 8443, "", "midfield")
-    assert nl["sqli"]["params"] == {"q": "probe"}
-    assert profile_for("10.10.10.10", 443, "", "company") == {}
+def test_lab_profile_schedules_ssrf_xss_and_idor_for_lab_targets() -> None:
+    for mode in ("midfield", "company"):
+        qp = profile_for("10.10.10.10", 443, "", mode)
+        assert qp["xss"]["path"] == "/transfer.php"
+        assert qp["idor"]["resource_path"] == "/history.php?id={id}"
+        cb = profile_for("10.10.20.20", 8443, "", mode)
+        assert cb["ssrf"]["path"] == "/api/fx-rate"
+        nl = profile_for("10.10.20.10", 8443, "", mode)
+        assert nl["sqli"]["params"] == {"q": "probe"}
+    assert profile_for("10.10.99.99", 443, "", "company") == {}
 
 
 def test_stage4_plan_uses_lab_profile_tools() -> None:
@@ -636,6 +638,7 @@ def test_stage4_plan_uses_lab_profile_tools() -> None:
 
         def drive(self, *args: Any, **kwargs: Any):
             self.args = args
+            self.kwargs = kwargs
             return "summary", [], "test"
 
     runner = Runner()
@@ -644,6 +647,9 @@ def test_stage4_plan_uses_lab_profile_tools() -> None:
     assert {"auth_bypass_probe", "sqli_probe", "xss_probe", "idor_probe",
             "proof_exploit"} <= set(names)
     assert "REAL EXPLOITATION IS AUTHORIZED" in runner.args[1]
+    required = [desc for desc, _ in runner.kwargs["requirements"]]
+    assert any("IDOR" in desc for desc in required)
+    assert any("XSS" in desc for desc in required)
 
 
 def test_primary_port_prefers_explicit_target_then_tls(tmp_path: Path) -> None:
@@ -669,3 +675,61 @@ def test_primary_port_prefers_explicit_target_then_tls(tmp_path: Path) -> None:
         {"type": "http_service", "host": "10.10.10.10", "port": 443},
     ])
     assert agents_mod._primary_port(plain) == 443
+
+
+def test_idor_probe_uses_documented_lab_profile_args() -> None:
+    seen: list[str] = []
+
+    class Handler(_Quiet):
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", 0))
+            self.rfile.read(length)
+            _send(self, 302, "ok", {"Location": "/dashboard",
+                                    "Set-Cookie": "sess=alice; Path=/"})
+
+        def do_GET(self) -> None:
+            seen.append(self.path)
+            if self.path.startswith("/history.php?id="):
+                _send(self, 200, '{"tx":1,"owner":"alice"}')
+            else:
+                _send(self, 404, "no")
+
+    with _serve(Handler) as server:
+        ctx = _ctx(server.server_port)
+        ctx.lab_profile = profile_for("10.10.10.10", 443, "", "company")
+        result = idor_probe(
+            ctx, port=server.server_port, resource_path="/wrong/{id}",
+            ids=[99], login_path="/wrong", username="x", password="x",
+            username2="y", password2="y")
+    assert "/history.php?id=1" in seen
+    assert "/wrong/99" not in seen
+    assert any(f.get("source") == "idor_probe" for f in result.findings)
+
+
+def test_ssrf_probe_uses_documented_lab_profile_args(monkeypatch) -> None:
+    calls: list[str] = []
+
+    def fake_login(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"ok": True, "headers": {}, "status": 200, "set_cookies": []}
+
+    def fake_exchange(host: str, port: int, scheme: str, method: str,
+                      path: str, body: Any = None,
+                      headers: Any = None) -> tuple[int, str, list, str]:
+        calls.append(path)
+        if "10.10.30.20" in path:
+            return 200, '{"service":"corebank-admin"}', [], ""
+        return 200, "control", [], ""
+
+    monkeypatch.setattr(exploit_tools, "_login_session", fake_login)
+    monkeypatch.setattr(exploit_tools, "_http_exchange", fake_exchange)
+    ctx = _ctx(9999)
+    ctx.lab_profile = profile_for("10.10.20.20", 8443, "", "company")
+    result = ssrf_probe(
+        ctx, port=9999, path="/wrong", param="wrong",
+        internal_url="https://169.254.169.254/latest",
+        control_url="http://example.invalid/control",
+        expected_markers=["WRONG"], login_path="/wrong", username="x",
+        password="x")
+    assert any("/api/fx-rate" in path for path in calls)
+    assert result.findings
+    assert result.findings[0]["path"] == "/api/fx-rate"

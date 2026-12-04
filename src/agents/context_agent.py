@@ -508,6 +508,23 @@ class OrgContextAgent:
                 elif "gdpr" in section_lower:
                     meta["compliance_scope"] = "GDPR"
 
+                # Uploaded company documents carry the classifier's structured
+                # metadata; use it when the prose itself has no labelled fields.
+                if meta["criticality"] == "unknown":
+                    crit_meta = str(chunk.get("asset_criticality") or "").lower()
+                    if crit_meta in ("high", "medium", "low"):
+                        meta["criticality"] = crit_meta
+                if meta["business_unit"] == "unknown":
+                    unit_meta = str(chunk.get("business_unit") or "").lower()
+                    if unit_meta not in ("", "unknown", "none"):
+                        meta["business_unit"] = unit_meta
+                if meta["compliance_scope"] == "none":
+                    scope_meta = str(chunk.get("compliance_scope") or "").lower()
+                    if "pci" in scope_meta:
+                        meta["compliance_scope"] = "PCI-DSS"
+                    elif "gdpr" in scope_meta:
+                        meta["compliance_scope"] = "GDPR"
+
         # Check policy chunks mentioning target
         for chunk in policy_chunks:
             chunk_txt = (chunk.get("chunk_text") or chunk.get("text") or "").lower()
@@ -539,9 +556,6 @@ class OrgContextAgent:
             priority, sla_days = ("P1 - Immediate", 30)
             impact = "critical (revenue & regulatory stoppage)"
         elif is_high and (pci or risk_score >= 8.0):
-            priority, sla_days = ("P2 - High", 60)
-            impact = "high (regulatory data privacy fine risk)"
-        elif severity == "MEDIUM" and risk_score >= 8.0:
             priority, sla_days = ("P2 - High", 60)
             impact = "high (regulatory data privacy fine risk)"
         elif risk_score >= 3.0:

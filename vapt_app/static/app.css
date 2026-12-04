@@ -148,19 +148,3 @@ a.rep { color: var(--green); }
 .company-brief { white-space:pre-wrap; font-size:12px; color:#c9d2de; border-left:2px solid #2f8f5b; padding:8px 10px; margin-top:10px; background:#0a0f15; }
 .review textarea { width:100%; min-height:78px; box-sizing:border-box; }
 #run-stage { margin-right:8px; }
-.check-panel {
-  border:1px solid #2a3340; background:#0a0f15; border-radius:6px;
-  padding:9px 11px; display:grid; gap:6px;
-}
-.check-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:11px; letter-spacing:.08em; }
-.check-head .btn { margin-left:auto; }
-.check-result { font-size:12px; display:grid; gap:3px; }
-.check-summary { color:var(--txt); font-weight:600; }
-.check-row { border-left:2px solid #263241; padding-left:7px; }
-.check-row.ok { border-left-color:#2f8f5b; }
-.check-row.err { border-left-color:#b4454f; }
-.check-explain {
-  margin-top:6px; padding-top:6px; border-top:1px dashed #263241;
-  color:#b9c2cf; font-size:12px; line-height:1.45; white-space:normal;
-}
-.check-meta { font-size:10px; letter-spacing:.02em; }

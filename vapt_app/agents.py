@@ -377,6 +377,8 @@ def _collect_findings(results) -> list[dict[str, Any]]:
         for f in r.findings:
             row = dict(f)
             row["tool"] = r.name
+            if r.evidence_id:
+                row["evidence_id"] = r.evidence_id
             out.append(row)
     return out
 
@@ -730,6 +732,11 @@ def _stage_prioritize(state_obj, runner, emit) -> dict[str, Any]:
             raise RuntimeError("stage contract incomplete: rank_comparator was not called")
         pri = prioritize(scan_findings, target=target,
                          collection_name=collection)
+    rank_evidence = next((r.evidence_id for r in results
+                          if r.name == "rank_comparator" and r.evidence_id), "")
+    if rank_evidence:
+        for row in pri.get("aware_ranking") or []:
+            row.setdefault("evidence_id", rank_evidence)
     if not summary:
         summary = _narrative_priority(pri, retrieval, emit)
     if pri.get("epss_unavailable"):
@@ -923,6 +930,18 @@ def _stage_exploit(state_obj, runner, emit) -> dict[str, Any]:
         requirements.append(
             ("validate the observed login endpoint",
              attempted_any(("auth_bypass_probe", "sqli_probe"))))
+    if profile.get("idor"):
+        requirements.append(
+            ("attempt the configured IDOR verification probe",
+             attempted("idor_probe")))
+    if profile.get("ssrf"):
+        requirements.append(
+            ("attempt the configured SSRF verification probe",
+             attempted("ssrf_probe")))
+    if profile.get("xss") and authorized:
+        requirements.append(
+            ("attempt the configured XSS canary",
+             attempted("xss_probe")))
     if authorized and proof_actions:
         requirements.append(
             ("attempt at least one authorized proof-of-exploitation action",

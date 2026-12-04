@@ -214,3 +214,19 @@ def test_evaluation_mode_is_no_longer_accepted(tmp_path, monkeypatch) -> None:
     })
     assert r.status_code == 400
     assert "unknown mode" in r.text
+
+
+def _seed_finished_run(sid: str, stage: int = 1) -> None:
+    from vapt_app.state import PipelineState
+    state = PipelineState(sid)
+    state.begin_run(stage)
+    state.finish_run(stage, "seed run", [], driver="fallback-deterministic")
+
+
+def test_approve_after_run_does_not_require_a_check() -> None:
+    sid = _new_session()
+    _seed_finished_run(sid)
+    r = client.post(f"/api/sessions/{sid}/stage/1/approve", json={})
+    assert r.status_code == 200
+    assert r.json()["stages"][0]["status"] == "approved"
+    assert client.post(f"/api/sessions/{sid}/stage/1/check").status_code in (404, 405)

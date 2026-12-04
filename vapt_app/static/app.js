@@ -12,7 +12,6 @@ const hydrated = new Set();
 let state = null;        // pipeline state object
 let selected = 1;        // selected stage number
 let running = false;
-let checking = false;
 let uploading = false;
 let selectedFiles = [];
 let analysisTimer = null;
@@ -414,29 +413,14 @@ function render() {
     : (selected > 1 && state.stages[selected - 2].status !== "approved")
       ? `blocked: stage ${selected - 1} must be approved first (human gate)`
       : "";
+  const run = (st.runs || []).slice(-1)[0];
   $("approve").disabled = !(
     ["awaiting_review", "approved"].includes(st.status) && !running);
   $("approve").textContent = st.status === "approved"
     ? "APPROVED ✓ (gate open)" : "APPROVE → NEXT STAGE";
   $("gatenotes").value = st.notes || "";
-
-  const run = (st.runs || []).slice(-1)[0];
   $("summary").textContent = run ? (run.summary || "(no summary recorded)")
     : "run a stage to populate the review panel.";
-  const checkPanel = $("check-panel");
-  if (checkPanel) {
-    const show = st.n <= 4;
-    checkPanel.style.display = show ? "" : "none";
-    if (show) {
-      const check = run && run.check;
-      $("check-badge").textContent = checking ? "checking…"
-        : check ? check.status.replace(/_/g, " ") : "not run";
-      $("check-badge").className = "badge " +
-        (checking ? "down" : check && check.status === "pass" ? "ok" : "down");
-      $("check-stage").disabled = checking || running || uploading || !run;
-      $("check-result").innerHTML = renderCheck(check, checking);
-    }
-  }
   $("term").innerHTML = renderConsole(run);
   $("toolres").innerHTML = renderTools(run);
   $("findings").innerHTML = renderFindings(run, st);
@@ -451,52 +435,6 @@ function render() {
   renderSetup();
   renderAnalysis();
   if (run) hydrateRun(st, run);
-}
-
-function renderCheck(check, busy) {
-  if (busy) return `<span class="dim">Comparing the persisted run with the lab ground truth and asking GPT-OSS to explain the evidence…</span>`;
-  if (!check) return `<span class="dim">Run this stage, then check it against the authoritative Midfield ground truth.</span>`;
-  const s = check.summary || {};
-  const bits = [
-    `<b>${esc((check.status || "?").toUpperCase())}</b>`,
-    `${s.matched ?? 0}/${s.required ?? 0} required`,
-  ];
-  if (s.mismatched) bits.push(`${s.mismatched} mismatched`);
-  if (s.optional_missing) bits.push(`${s.optional_missing} optional missing`);
-  if (s.skipped_by_consent) bits.push(`${s.skipped_by_consent} consent-gated`);
-  if (s.forbidden) bits.push(`${s.forbidden} forbidden`);
-  if (s.extras) bits.push(`${s.extras} extra observation(s)`);
-  const list = (rows, cls) => rows.map(r =>
-    `<div class="check-row ${cls}"><b>${esc(r.id || "?")}</b> ${esc(r.title || "")}`
-    + (r.observed && r.observed.path ? ` <span class="dim">${esc(r.observed.path)}</span>` : "")
-    + (r.reason ? ` <span class="dim">— ${esc(r.reason)}</span>` : "") + `</div>`).join("");
-  return `<div class="check-summary">${bits.join(" · ")}</div>`
-    + (check.reason ? `<div class="check-row dim">${esc(check.reason)}</div>` : "")
-    + list(check.matched || [], "ok")
-    + list(check.mismatched || [], "err")
-    + list(check.missing || [], "err")
-    + list(check.forbidden || [], "err")
-    + (check.gt_version ? `<div class="dim check-meta">GT ${esc(check.gt_version)} · ${esc(check.gt_sha256 || "").slice(0, 12)} · ${esc(check.model || "")} · ${esc(check.prompt_version || "")}</div>` : "")
-    + (check.explanation ? `<div class="check-explain">${esc(check.explanation).replace(/\n/g, "<br>")}</div>` : "");
-}
-
-async function checkStage() {
-  if (!state || running || uploading || checking || selected > 4) return;
-  const sid = state.session_id, n = selected;
-  checking = true;
-  render();
-  try {
-    const result = await jfetch(`/api/sessions/${sid}/stage/${n}/check`, { method: "POST" });
-    const st = state.stages[n - 1];
-    const run = st && (st.runs || []).slice(-1)[0];
-    if (run) run.check = result;
-    clearError();
-  } catch (e) {
-    setError(e.message.replace(/^Error: \d+: /, ""));
-  } finally {
-    checking = false;
-    render();
-  }
 }
 
 function compact(value, max = 180) {
@@ -848,8 +786,9 @@ function handleEvent(ev, d, n) {
 // ---------------------------------------------------------------- gates
 async function approveStage() {
   if (uploading || running) return;
+  const n = selected;
   try {
-    state = await jfetch(`/api/sessions/${state.session_id}/stage/${selected}/approve`,
+    state = await jfetch(`/api/sessions/${state.session_id}/stage/${n}/approve`,
       { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notes: $("gatenotes").value }) });
     render();
@@ -867,7 +806,6 @@ async function boot() {
   $("s-list").onchange = (e) => loadSession(e.target.value);
   $("approve").onclick = approveStage;
   $("run-stage").onclick = () => runStage(selected);
-  $("check-stage").onclick = checkStage;
   if ($("exploit-consent")) $("exploit-consent").onchange = toggleExploitConsent;
   $("s-mode").onchange = () => {
     if (running || uploading) return;

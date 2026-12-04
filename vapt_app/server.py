@@ -15,7 +15,6 @@ Endpoints (all JSON unless noted):
   POST /api/sessions/{sid}/analyse              — background document analysis
   GET  /api/sessions/{sid}/analysis             — analysis progress/result
   GET  /api/sessions/{sid}/kb                   — per-session KB stats
-  POST /api/sessions/{sid}/stage/{n}/check      — deterministic GT check + model explanation
   GET  /api/kb                   — shared RAG index stats
   POST /api/kb/reseed             — re-ingest + rebuild the org index
 """
@@ -42,7 +41,6 @@ from org_rag_phase1.src.index import index_chunks
 from org_rag_phase1.src.tools.base import ToolContext, normalize_vhost
 from org_rag_phase1.src.agents.recon import check_target_allowed
 from vapt_app import agents
-from vapt_app import checker
 from vapt_app import documents as docmod
 from vapt_app.state import (MODE_COMPANY, MODE_MIDFIELD, MODES, PENDING,
                             PipelineError, PipelineState)
@@ -312,20 +310,6 @@ def session_kb(sid: str) -> dict:
     stats = index_stats(collection)
     stats["context_enabled"] = bool(state.data.get("context_enabled", True))
     return stats
-
-
-@app.post("/api/sessions/{sid}/stage/{n}/check")
-def check_stage(sid: str, n: int) -> dict:
-    """Run the advisory ground-truth check for one persisted stage run."""
-    state = _session(sid)
-    if n not in (1, 2, 3, 4):
-        raise HTTPException(400, "ground-truth checks are available for stages 1-4 only")
-    if _running(sid) or _analysis_running(sid):
-        raise HTTPException(409, "this session is already busy")
-    try:
-        return checker.run_stage_check(state, n, LLM_BASE_URL, LLM_MODEL)
-    except PipelineError as exc:
-        raise HTTPException(409, str(exc))
 
 
 @app.post("/api/sessions/{sid}/stage/{n}/approve")

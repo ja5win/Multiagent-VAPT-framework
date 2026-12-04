@@ -185,7 +185,7 @@ class PipelineState:
             st["status"] = RUNNING
             st.setdefault("runs", []).append(
                 {"started_utc": _now(), "tool_results": [], "summary": "",
-                 "findings": [], "events": []})
+                 "findings": [], "events": [], "evidence": []})
             self.save()
 
     def current_run(self, n: int) -> dict[str, Any]:
@@ -213,6 +213,14 @@ class PipelineState:
                     if prev.get("kind") == "tool_call" and body.get("tool") == tool:
                         call = body
                         break
+                evidence = payload.get("evidence")
+                evidence_id = ""
+                if isinstance(evidence, dict):
+                    evidence_id = str(evidence.get("evidence_id") or "")
+                    if evidence_id:
+                        bucket = run.setdefault("evidence", [])
+                        if not any(e.get("evidence_id") == evidence_id for e in bucket):
+                            bucket.append(evidence)
                 run.setdefault("tool_results", []).append({
                     "name": tool,
                     "status": payload.get("status", "ok"),
@@ -220,6 +228,7 @@ class PipelineState:
                     "args": call.get("args"),
                     "driver": call.get("driver"),
                     "findings_count": len(payload.get("findings") or []),
+                    "evidence_id": evidence_id,
                 })
             self.save()
 

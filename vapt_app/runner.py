@@ -23,6 +23,7 @@ honestly labelled ``driver=fallback-deterministic``.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import re
@@ -352,10 +353,24 @@ class StageRunner:
                           status="error", started_utc="", duration_s=0.0,
                           summary=summary)
 
-    def _emit_result(self, result: ToolResult, emit: Emitter) -> None:
+    @staticmethod
+    def _evidence_id(result: ToolResult, args: dict[str, Any]) -> str:
+        raw = json.dumps({
+            "tool": result.name,
+            "args": args,
+            "started": result.started_utc,
+            "command": result.command,
+        }, sort_keys=True, default=str)
+        return "ev-" + hashlib.sha256(raw.encode()).hexdigest()[:20]
+
+    def _emit_result(self, result: ToolResult, emit: Emitter,
+                     args: dict[str, Any] | None = None) -> None:
+        if not result.evidence_id:
+            result.evidence_id = self._evidence_id(result, args or {})
         emit("tool_result", {"tool": result.name, "status": result.status,
                              "summary": result.summary,
-                             "findings": result.findings})
+                             "findings": result.findings,
+                             "evidence": result.to_evidence(args or {})})
         emit("log", {"line": f"[{result.name}] {result.summary}"})
 
     def _parse_call(self, call: dict[str, Any]) -> tuple[str, dict[str, Any], str | None]:
@@ -397,6 +412,14 @@ class StageRunner:
         return self._run_loop(stage, system_prompt, task_prompt,
                               descriptors, fallback_plan, emit)
 
+    def _fallback_summary(self, stage: str) -> str:
+        lines = [r.summary.strip() for r in self.steps if r.summary]
+        if not lines:
+            return f"{stage}: deterministic fallback plan produced no tool results."
+        text = f"{stage}: deterministic fallback plan executed {len(self.steps)} " \
+               f"tool call(s). " + "; ".join(lines[:8])
+        return text[:1800]
+
     def _run_fallback(self, plan: list[tuple[str, dict[str, Any]]], stage: str,
                       emit: Emitter) -> tuple[str, list[ToolResult], str]:
         executed: set[str] = set()
@@ -405,14 +428,15 @@ class StageRunner:
                 break
             canonical = json.dumps(args, sort_keys=True, default=str)
             key = f"{name}:{canonical}"
-            if key in executed:
+            if key in executed or key in self.seen_calls:
                 continue
             executed.add(key)
+            self.seen_calls.add(key)
             emit("tool_call", {"tool": name, "args": args, "driver": self.driver})
             result = self._call_tool(name, args)
             self.steps.append(result)
-            self._emit_result(result, emit)
-        return "", self.steps, self.driver
+            self._emit_result(result, emit, args)
+        return self._fallback_summary(stage), self.steps, self.driver
 
     def _finalize(self, messages: list[dict[str, Any]], stage: str,
                   fallback_plan: list[tuple[str, dict[str, Any]]],
@@ -436,6 +460,7 @@ class StageRunner:
                                    + "; ".join(missing))
             emit("log", {"line": "stage contract incomplete at budget exhaustion "
                                  "(non-strict mode): " + "; ".join(missing)})
+            return self._run_fallback(fallback_plan, stage, emit)
         return ((msg.get("content") or "").strip(), self.steps, self.driver)
 
     def _run_loop(self, stage: str, system_prompt: str, task_prompt: str,
@@ -484,6 +509,7 @@ class StageRunner:
                 if missing:
                     emit("log", {"line": "stage contract incomplete (non-strict "
                                          "mode): " + "; ".join(missing)})
+                    return self._run_fallback(fallback_plan, stage, emit)
                 return (content, self.steps, self.driver)
             for idx, call in enumerate(calls):
                 call["id"] = str(call.get("id") or f"call_{len(messages)}_{idx}")
@@ -517,7 +543,7 @@ class StageRunner:
                                                  or "required" in result.summary):
                     emit("log", {"line": f"[{name}] {result.summary}"})
                 self.steps.append(result)
-                self._emit_result(result, emit)
+                self._emit_result(result, emit, args)
                 messages.append({
                     "role": "tool",
                     "tool_call_id": call_id,

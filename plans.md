@@ -56,7 +56,7 @@ Definitions and formulas: [metrics.md](metrics.md). Historical results:
 | Recon agent + memory loop | Done |
 | Recon/context evaluation harness | Done |
 | HITL five-stage pipeline | Done |
-| Company upload, context-aware stages, and ground-truth checks | Done |
+| Company upload and context-aware stages | Done |
 | Lab, smoke tests, and report generation | Done |
 
 ## Near-term work

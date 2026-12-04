@@ -685,3 +685,65 @@ def test_run_stage_full_report_pipeline(tmp_path: Path) -> None:
     assert ("fallback-deterministic" in text or "llm:" in text)
     write_pdf(r5["report_md"], r5["report_pdf"])
     assert Path(r5["report_pdf"]).stat().st_size > 1000
+
+
+def test_runner_fallback_skips_calls_already_executed(monkeypatch) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def probe(_ctx, n: int) -> ToolResult:
+        calls.append({"n": n})
+        return ToolResult(name="probe", command=f"probe {n}", status="ok",
+                          started_utc="", duration_s=0.0, summary=f"n={n}")
+
+    step = {"n": 0}
+
+    def fake_chat(messages, tools, base_url, model, timeout=90.0):
+        if tools is None:
+            return {"content": "ok"}
+        step["n"] += 1
+        if step["n"] == 1:
+            return {"content": None, "tool_calls": [{
+                "id": "call_1", "type": "function",
+                "function": {"name": "probe", "arguments": '{"n": 1}'}}]}
+        raise runner_mod.requests.ConnectionError("rate limited")
+
+    monkeypatch.setattr(runner_mod, "llm_chat", fake_chat)
+    runner = StageRunner(_ctx(None), OFFLINE_LLM, OFFLINE_MODEL, strict=False)
+    runner.bind_tools({"probe": probe}, {"probe": {
+        "description": "test probe",
+        "parameters": {"type": "object", "properties": {
+            "n": {"type": "integer"}}},
+    }})
+    _, results, _ = runner.drive(
+        "RECON", "probe", "system",
+        [("probe", {"n": 1}), ("probe", {"n": 2})], _Emit())
+    assert calls == [{"n": 1}, {"n": 2}]
+    assert [r.summary for r in results] == ["n=1", "n=2"]
+
+
+def test_runner_nonstrict_contract_runs_missing_fallback(monkeypatch) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def probe(_ctx, n: int) -> ToolResult:
+        calls.append({"n": n})
+        return ToolResult(name="probe", command=f"probe {n}", status="ok",
+                          started_utc="", duration_s=0.0, summary=f"n={n}")
+
+    def fake_chat(messages, tools, base_url, model, timeout=90.0):
+        return {"content": "premature summary"}
+
+    monkeypatch.setattr(runner_mod, "llm_chat", fake_chat)
+    runner = StageRunner(_ctx(None), OFFLINE_LLM, OFFLINE_MODEL, strict=False)
+    runner.bind_tools({"probe": probe}, {"probe": {
+        "description": "test probe",
+        "parameters": {"type": "object", "properties": {
+            "n": {"type": "integer"}}},
+    }})
+    summary, results, _ = runner.drive(
+        "RECON", "probe", "system",
+        [("probe", {"n": 1}), ("probe", {"n": 2})], _Emit(),
+        requirements=[("must execute both probes",
+                       lambda steps: len(steps) >= 2)])
+    assert calls == [{"n": 1}, {"n": 2}]
+    assert "deterministic fallback" in summary
+    assert [r.summary for r in results] == ["n=1", "n=2"]

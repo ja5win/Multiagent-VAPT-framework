@@ -9,6 +9,7 @@ honest when nothing is installed."""
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import re
 import tempfile
@@ -23,6 +24,7 @@ from org_rag_phase1.src.tools.base import (
     ToolResult,
     _missing_binary,
     _now,
+    _redact_text,
     _run_subprocess,
 )
 
@@ -521,6 +523,7 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
     import http.client
     findings: list[dict[str, Any]] = []
     log_lines: list[str] = []
+    captures: list[dict[str, Any]] = []
     responses = 0
     root_body = ""
     conn_cls = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
@@ -564,6 +567,17 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
                 root_body = body_head
             key = path.strip("/").rstrip("/") or "/"
             marker = resp.status == 200 and interesting.get(key)
+            if path == "/" or marker or resp.status == 403:
+                captures.append({
+                    "label": path,
+                    "control": False,
+                    "status_code": resp.status,
+                    "request": f"GET {path} HTTP/1.0",
+                    "response": _redact_text(
+                        f"HTTP/1.0 {resp.status}\r\n{body_head[:1200]}"),
+                    "body_sha256": hashlib.sha256(
+                        body_head.encode("utf-8", "replace")).hexdigest(),
+                })
             log_lines.append(f"[{resp.status}] {path}")
             url = f"{base}{path}"
             if path == "/" and resp.status == 200:
@@ -627,6 +641,7 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
         log_lines.append(f"[JS] {len(js_endpoints)} endpoint(s) discovered")
     result.stdout = "\n".join(log_lines)
     result.findings = findings
+    result.meta["captures"] = captures
     if responses:
         result.summary = (f"web_audit: {len(findings)} finding(s) across "
                           f"{len(paths)} {scheme} path probes")

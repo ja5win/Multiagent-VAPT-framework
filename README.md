@@ -33,21 +33,8 @@ The UI exposes this as a Stage 4 checkbox; the API is
 `POST /api/sessions/{sid}/exploit-consent` with
 `{"consent": true, "acknowledgement": "proof-only"}`.
 Each stage moves through `pending → running → awaiting_review → approved`.
-
-## Ground-truth checks
-
-Stages 1–4 expose a **Check** action in the UI. It compares the latest run with
-the authoritative Midfield ground truth in `lab/ground_truth.json` and shows
-matched, missing, mismatched, forbidden, optional, and consent-skipped
-expectations. The deterministic match is the verdict; GPT-OSS only explains it
-for reviewers. Checks are advisory: they never approve a stage or change its
-status, and the result is stored with the run it evaluated.
-
-Checks are available only for Midfield sessions whose target and vhost resolve
-to a documented lab profile. Stage 5 (Report) is excluded. Proof expectations
-are consent-gated: without consent they are reported as skipped, with consent
-they become required. The API is
-`POST /api/sessions/{sid}/stage/{n}/check`.
+Approval requires a completed run and records the operator's notes; there is
+no separate ground-truth check.
 
 ## Engagement modes
 
@@ -125,13 +112,17 @@ Expected smoke result: `SMOKE: 22 passed, 0 failed`.
 
 - Lab smoke test: **22/22** checks across all planted findings, the WAF
   pass/block matrix, and the CoreBank SSRF chain.
-- Ground-truth checks on real run `20261201-115555-06af` (QuickPay,
+- Evidence-backed rerun `20261201-161948-0036` (QuickPay,
   `10.10.10.10:443`): stages 1–4 all **PASS** with every required finding
-  matched and no mismatched or forbidden claims; the scan and prioritization
-  stages each have one optional expectation not observed, and Stage 4 correctly
-  skipped its three consent-gated proof expectations. Each check has a GPT-OSS
-  reviewer explanation.
-- Ground-truth matcher, Check API, and report rendering: **12 tests** passing.
+  matched to persisted evidence and no mismatched or forbidden claims; Stage 4
+  correctly skipped its consent-gated proof expectations. Stage 5 is
+  `awaiting_review` with a rendered evidence chain.
+- All seven company lab sessions have stages 1–4 approved with matching
+  evidence where the stage applies; WAF default and Admin correctly return
+  `not_applicable` for inapplicable scan/prioritize stages. All seven stage-5
+  reports are awaiting human review. These reruns used the deterministic
+  fallback driver because model quota was exhausted.
+- Evidence contracts, approval gate, and report rendering: **21 tests** passing.
 - Strict five-stage run against QuickPay (`10.10.10.10:443`) completed on
   2026-11-19 with `openai/gpt-oss-120b`.
 - Live five-stage verification on 2026-11-30 confirmed QuickPay auth bypass,

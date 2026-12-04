@@ -49,23 +49,6 @@ The API requires explicit consent before excerpts are sent to the configured
 LLM. Legacy sessions with the removed `evaluation` mode remain readable on
 disk but are hidden from the session list.
 
-## Ground-truth checks
-
-`vapt_app/ground_truth.py` loads `lab/ground_truth.json`, resolves a session
-target/vhost to a documented lab profile, and evaluates a stage run against
-required, optional, and forbidden expectations. Matching is deterministic:
-types, ports, paths, CVEs, severities, exploit status, and expected priority
-classes are normalized before comparison. Consent-gated proof expectations are
-skipped without consent and required with it.
-
-`vapt_app/checker.py` persists the result under the evaluated run as
-`run["check"]`, together with the ground-truth version and SHA-256, check time,
-model, and prompt version. GPT-OSS turns the deterministic result into a
-reviewer explanation; model failure degrades only the explanation, never the
-verdict. Checks are advisory and never change stage status or approval.
-`POST /api/sessions/{sid}/stage/{n}/check` exposes this for Midfield stages
-1–4; Report is excluded and unknown targets return `not_available`.
-
 ## Safety controls
 
 - `check_target_allowed` runs at session creation and at the tool choke point
@@ -154,10 +137,9 @@ DMZ and App interfaces, so segmentation and dead ends are real. See
 Stage 5 retrieves remediation, compliance, and asset context, then the
 deterministic renderer writes Markdown and PDF. The report contains stage
 summaries, the context-aware ranking, confirmed/proved exploitation evidence,
-compliance mapping, any persisted ground-truth checks (verdict, counts, missing
-and forbidden IDs, GT version), the operator review trail, and an honesty
-statement. Model-authored narrative is grounded only in persisted evidence and
-retrieved text.
+compliance mapping, the operator review trail, and an honesty statement.
+Model-authored narrative is grounded only in persisted evidence and retrieved
+text.
 
 Detailed metric definitions live in [metrics.md](../metrics.md); dated evidence
 is in [evaluation_history.md](evaluation_history.md).

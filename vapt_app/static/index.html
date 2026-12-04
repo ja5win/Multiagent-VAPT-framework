@@ -88,14 +88,6 @@
     <div class="review">
       <h2>operator review</h2>
       <div id="summary" class="summary dim">run a stage to populate the review panel.</div>
-      <div id="check-panel" class="check-panel" style="display:none">
-        <div class="check-head">
-          <b>GROUND-TRUTH CHECK</b>
-          <span id="check-badge" class="badge">not run</span>
-          <button id="check-stage" class="btn" type="button">CHECK SELECTED STAGE</button>
-        </div>
-        <div id="check-result" class="check-result dim">Run a stage, then check it against the lab ground truth.</div>
-      </div>
       <textarea id="gatenotes" placeholder="approval notes (saved with the gate decision)"></textarea>
       <label id="exploit-consent-wrap" class="consent" style="display:none">
         <input id="exploit-consent" type="checkbox">
@@ -116,6 +108,6 @@
   <span class="dim">human-in-the-loop enforced server-side · tools skip-if-missing ·
   stage 4 is verification-only unless proof consent is recorded · scope guardrail active</span>
 </footer>
-<script src="/app.js?v=20261201a"></script>
+<script src="/app.js?v=20261204a"></script>
 </body>
 </html>

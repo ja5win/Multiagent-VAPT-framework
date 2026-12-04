@@ -119,34 +119,13 @@ def render_markdown(state_obj, kb_hits: dict[str, list[dict[str, Any]]],
         lines.append("_No compliance retrieval rows were returned._")
     lines.append("")
 
-    check_rows = []
-    for n in (1, 2, 3, 4):
-        runs = stages[n].get("runs") or []
-        check = runs[-1].get("check") if runs else None
-        if check:
-            check_rows.append((n, check))
-    if check_rows:
-        lines.append("## Ground-truth checks (advisory)")
-        lines.append("_Deterministic comparison with `lab/ground_truth.json`. "
-                     "Checks explain the evidence and never approve a stage or "
-                     "change its status._")
+    evidence_lines = _evidence_chain(stages)
+    if evidence_lines:
+        lines.append("## Evidence chain")
+        lines.append("_Each confirmed finding below is linked to the redacted, "
+                     "persisted tool execution that produced it._")
         lines.append("")
-        lines.append("| Stage | Verdict | Required | Matched | Missing | "
-                     "Mismatched | Forbidden | Ground truth |")
-        lines.append("|---|---|---|---|---|---|---|---|")
-        for n, check in check_rows:
-            s = check.get("summary") or {}
-            missing = ", ".join(str(r.get("id")) for r in
-                                (check.get("missing") or [])) or "—"
-            mismatched = ", ".join(str(r.get("id")) for r in
-                                   (check.get("mismatched") or [])) or "—"
-            forbidden = ", ".join(str(r.get("id")) for r in
-                                  (check.get("forbidden") or [])) or "—"
-            lines.append(
-                f"| {n} | `{ap(check.get('status', '?'))}` "
-                f"| {s.get('required', 0)} | {s.get('matched', 0)} "
-                f"| {ap(missing)} | {ap(mismatched)} | {ap(forbidden)} "
-                f"| {ap(check.get('gt_version', '?'))} |")
+        lines.extend(evidence_lines)
         lines.append("")
 
     lines.append("## Operator review trail (human in the loop)")
@@ -251,6 +230,68 @@ def _confirmed_finding_rows(exp_run: dict[str, Any]) -> list[dict[str, Any]]:
             f.setdefault("source", f.get("source", "exploit"))
             rows.append(f)
     return rows
+
+
+def _evidence_chain(stages: dict[int, dict[str, Any]]) -> list[str]:
+    rows: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
+    for n in (1, 2, 3, 4):
+        runs = stages[n].get("runs") or []
+        if not runs:
+            continue
+        run = runs[-1]
+        by_id = {str(e.get("evidence_id")): e for e in (run.get("evidence") or [])
+                 if isinstance(e, dict) and e.get("evidence_id")}
+        for finding in run.get("findings") or []:
+            eid = str(finding.get("evidence_id") or "")
+            if eid and eid in by_id:
+                rows.append((n, finding, by_id[eid]))
+    if not rows:
+        return []
+    out = ["| Evidence | Stage | Tool | Finding | Captures |",
+           "|---|---|---|---|---|"]
+    seen: set[tuple[int, str]] = set()
+    for n, finding, evidence in rows:
+        eid = str(evidence.get("evidence_id"))
+        key = (n, eid)
+        if key in seen:
+            continue
+        seen.add(key)
+        caps = evidence.get("captures") or []
+        out.append(
+            f"| `{html.escape(eid)}` | {n} | `{html.escape(str(evidence.get('tool', '')))}` "
+            f"| {html.escape(str(finding.get('title') or finding.get('path') or finding.get('type') or ''))} "
+            f"| {len(caps)} |")
+    out.append("")
+    rendered: set[tuple[int, str]] = set()
+    for n, finding, evidence in rows:
+        eid = str(evidence.get("evidence_id"))
+        key = (n, eid)
+        if key in rendered:
+            continue
+        rendered.add(key)
+        out.append(f"### `{html.escape(eid)}` — `{html.escape(str(evidence.get('tool', '')))}` (stage {n})")
+        out.append(f"- **Finding:** {html.escape(str(finding.get('title') or finding.get('type') or 'finding'))}"
+                   f" `{html.escape(str(finding.get('path') or ''))}`")
+        if evidence.get("command"):
+            out.append(f"- **Command:** `{html.escape(str(evidence.get('command'))[:300])}`")
+        status = evidence.get("status", "?")
+        provenance = evidence.get("provenance", "")
+        out.append(f"- **Status:** `{html.escape(str(status))}` · "
+                   f"provenance `{html.escape(str(provenance))}`")
+        for cap in evidence.get("captures") or []:
+            if not isinstance(cap, dict):
+                continue
+            label = str(cap.get("label") or "capture")
+            control = " (control)" if cap.get("control") else ""
+            code = cap.get("status_code", "?")
+            sha = str(cap.get("body_sha256") or "")[:16]
+            request = str(cap.get("request") or "").splitlines()[0][:220]
+            response = str(cap.get("response") or "")[:400].replace("\r", " ").replace("\n", " ")
+            out.append(f"- **{html.escape(label)}{control}:** `{html.escape(request)}` "
+                       f"→ `{html.escape(str(code))}` · body `{html.escape(sha)}`")
+            out.append(f"  `{html.escape(response)}`")
+        out.append("")
+    return out
 
 
 _OBSERVED_TYPES = {

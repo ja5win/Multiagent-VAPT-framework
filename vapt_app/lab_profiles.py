@@ -1,8 +1,9 @@
 """Documented credentials and probe routes for the disposable Midfield Lab.
 
-These profiles are deliberately enabled only in ``mode == "midfield"``. They
-let the validator exercise the seeded lab identities for SSRF/XSS/IDOR checks
-without embedding secrets in findings or using them against company targets.
+Profiles are resolved by exact lab target/vhost, regardless of engagement
+mode, so company-mode sessions uploaded for the lab can still run the same
+verification probes. Proof-only exploitation remains restricted to midfield
+sessions with explicit operator consent.
 """
 
 from __future__ import annotations
@@ -120,9 +121,11 @@ _PROFILES: dict[str, dict[str, Any]] = {
 
 def profile_for(host: str, port: int | None = None, vhost: str = "",
                 mode: str = "midfield") -> dict[str, Any]:
-    """Return the documented lab profile, or ``{}`` outside midfield mode."""
-    if (mode or "").strip().lower() != "midfield":
-        return {}
+    """Return the documented lab profile for an exact lab host/vhost.
+
+    ``mode`` is kept for call-site compatibility; proof exploitation and
+    consent are still enforced separately by the stage/API gates.
+    """
     keys = [str(host or "").split(":", 1)[0].strip().lower(),
             str(vhost or "").split(":", 1)[0].strip().lower()]
     for key in keys:

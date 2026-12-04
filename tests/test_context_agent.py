@@ -161,6 +161,44 @@ class TestOrgContextAgent:
         assert analyze("INFO", 0.0)["adjusted_priority"] == "P4 - Low / Hygiene"
         assert analyze("LOW", 3.0)["adjusted_priority"] == "P3 - Moderate"
 
+    def test_fallback_uses_company_asset_metadata(self, sample_finding):
+        agent = OrgContextAgent(context_enabled=False, use_llm=False)
+        chunk = {
+            "text": (
+                f"{sample_finding['target']} — QuickPay Wallet. A deployment "
+                "artifact folder (.git) was shipped into the web docroot. "
+                "Cardholder-adjacent data makes PCI-DSS the compliance frame."
+            ),
+            "source_type": "asset",
+            "asset_criticality": "high",
+            "business_unit": "engineering",
+            "compliance_scope": "PCI-DSS",
+            "source_file": "midfield_app_quickpay.txt",
+        }
+        finding = dict(sample_finding, title="Exposed .git repository",
+                       severity="CRITICAL", cvss_score=9.8)
+        analyzed = agent._fallback_context_analyzer(finding, [chunk], [], [])
+        assert analyzed["asset_criticality"] == "high"
+        assert analyzed["compliance_scope"] == "PCI-DSS"
+        assert analyzed["adjusted_priority"] == "P1 - Immediate"
+
+    def test_fallback_medium_tls_stays_p3_on_critical_pci_asset(self, sample_finding):
+        agent = OrgContextAgent(context_enabled=False, use_llm=False)
+        chunk = {
+            "text": (
+                f"{sample_finding['target']} — QuickPay Wallet. Legacy TLS "
+                "protocol/cipher configuration on tcp/443."
+            ),
+            "source_type": "asset",
+            "asset_criticality": "high",
+            "compliance_scope": "PCI-DSS",
+            "source_file": "midfield_app_quickpay.txt",
+        }
+        finding = dict(sample_finding, title="legacy_tls_1_0",
+                       severity="MEDIUM", cvss_score=5.5)
+        analyzed = agent._fallback_context_analyzer(finding, [chunk], [], [])
+        assert analyzed["adjusted_priority"] == "P3 - Moderate"
+
     def test_generate_markdown_reports(self, sample_finding):
         agent = OrgContextAgent(context_enabled=True, use_llm=False)
         blind, aware = agent.process_findings([sample_finding])
