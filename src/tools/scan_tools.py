@@ -509,7 +509,7 @@ def _fetch_web_asset(scheme: str, host: str, port: int, url: str,
             pass
 
 
-def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolResult:
+def web_audit(ctx: ToolContext, port: int = 80, scheme: str | None = None) -> ToolResult:
     """Pure-python web posture audit: common paths, .git exposure, forms and
     security-relevant HTTP status observations. Every finding carries the
     exact host/port/path/evidence so the prioritizer and exploit stage can
@@ -582,9 +582,17 @@ def web_audit(ctx: ToolContext, port: int = 80, scheme: str = "http") -> ToolRes
             url = f"{base}{path}"
             if path == "/" and resp.status == 200:
                 for m in re.finditer(r"<form[^>]*>", body_head, re.I):
+                    close = body_head.find("</form>", m.end())
+                    form_block = (body_head[m.start():close + len("</form>")]
+                                  if close != -1 else body_head[m.start():m.end() + 2000])
+                    field_names = re.findall(
+                        r'<input\b[^>]*\bname=["\']([^"\']+)["\']', form_block, re.I)
+                    detail = m.group(0)[:160]
+                    if field_names:
+                        detail += f" input fields: {', '.join(field_names)}"
                     findings.append({"type": "web_form", "source": "web_audit",
                                      "title": "Web form discovered",
-                                     "detail": m.group(0)[:200],
+                                     "detail": detail[:300],
                                      "evidence": f"form on {url}",
                                      "host": host, "port": port,
                                      "vhost": ctx.vhost, "path": path,

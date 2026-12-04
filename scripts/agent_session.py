@@ -41,6 +41,7 @@ def _new(args: argparse.Namespace) -> None:
         target=args.target,
         scope_hosts=args.scope or [],
         domain=args.domain or "",
+        vhost=args.vhost or "",
         operator="glm-agent-session",
     )
     print(state.session_id)
@@ -77,6 +78,7 @@ def _run(args: argparse.Namespace) -> None:
         allow_hosts=tuple(state.data.get("scope_hosts", [])),
         emit=lambda kind, payload: print(f"  [{kind}] {json.dumps(payload, default=str)[:160]}"),
         timeout=420.0,
+        vhost=state.data.get("vhost", ""),
     )
     results = []
     for name, tool_args in calls:
@@ -143,6 +145,7 @@ def main() -> None:
     p_new.add_argument("--target", required=True)
     p_new.add_argument("--scope", nargs="*")
     p_new.add_argument("--domain", default="")
+    p_new.add_argument("--vhost", default="")
     p_run = sub.add_parser("run")
     p_run.add_argument("--session", required=True)
     p_run.add_argument("--stage", type=int, required=True)
